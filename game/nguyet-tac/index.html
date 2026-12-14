@@ -401,7 +401,22 @@ const C={
  etch:{n:'Chạm trổ',t:'crv',c:0,v:[2,3],d:v=>`Khắc ${v}.`,p:v=>carve(v)},
  offering:{n:'Hiến máu',t:'skl',c:0,v:[4,2],d:v=>`Mất ${v} máu. Nhận 2 Năng lượng.`,p:v=>{R.hp=Math.max(1,R.hp-v);B.energy+=2}},
  thorns:{n:'Gai đá',t:'pow',c:1,v:[3,5],d:v=>`Mỗi lần bị đánh, kẻ tấn công nhận ${v} sát thương.`,p:v=>{B.thorns+=v}},
- moonward:{n:'Áo trăng',t:'pow',c:1,v:[2,3],d:v=>`Đầu mỗi lượt nhận ${v} Giáp, gấp đôi lúc Trăng tròn.`,p:v=>{B.ward+=v}}
+ moonward:{n:'Áo trăng',t:'pow',c:1,v:[2,3],d:v=>`Đầu mỗi lượt nhận ${v} Giáp, gấp đôi lúc Trăng tròn.`,p:v=>{B.ward+=v}},
+ /* Rừng tinh thể */
+ prism:{n:'Lăng kính',ch:3,t:'atk',c:1,tg:1,v:[7,10],d:v=>`Gây ${v} sát thương. Mục tiêu Nứt: rút 1, +1 Năng lượng.`,p:(v,e)=>{const k=e.vuln>0;hit(e,v);if(k){draw(1);B.energy++}}},
+ facet:{n:'Mặt cắt',ch:3,t:'skl',c:1,v:[7,10],d:v=>`Nhận ${v} Giáp. Gây 1 Nứt lên mọi kẻ địch.`,p:v=>{blk(v);alive().forEach(e=>e.vuln++)}},
+ geode:{n:'Tinh hốc',ch:3,t:'crv',c:1,v:[4,6],d:v=>`Khắc ${v}. Nhận Giáp bằng điểm trên khối đá.`,p:v=>{carve(v);blk(B.carve)}},
+ inspire:{n:'Cảm hứng',ch:3,t:'pow',c:1,v:[2,3],d:v=>`Mỗi khi hoàn thành một tượng: +${v} Lực.`,p:v=>{B.insp=(B.insp||0)+v}},
+ /* Đền chìm */
+ tide:{n:'Thủy triều',ch:4,t:'atk',c:2,h:2,v:[7,9],d:v=>`Gây ${v} sát thương lên mọi kẻ địch, 2 lần.`,p:v=>{for(let i=0;i<2;i++)alive().forEach(e=>hit(e,v))}},
+ siphon:{n:'Rút sinh lực',ch:4,t:'atk',c:2,tg:1,v:[10,14],d:v=>`Gây ${v} sát thương. Hồi nửa số đó thành máu.`,p:(v,e)=>{const h=e.hp;hit(e,v);heal((h-e.hp)>>1)}},
+ rite:{n:'Nghi lễ',ch:4,t:'skl',c:1,x:1,v:[6,9],d:v=>`Hồi ${v} máu. Tiêu hao.`,p:v=>heal(v)},
+ cleanse:{n:'Gột rửa',ch:4,t:'skl',c:0,v:[1,2],d:v=>`Xóa Yếu và Nứt của bạn. Rút ${v} lá.`,p:v=>{B.weak=0;B.vuln=0;draw(v)}},
+ /* Đỉnh nguyệt */
+ comet:{n:'Sao băng',ch:5,t:'atk',c:3,tg:1,v:[24,32],cz:()=>B.phase===3,d:v=>`Gây ${v} sát thương. Giá 0 lúc Trăng tròn.`,p:(v,e)=>hit(e,v)},
+ newmoon:{n:'Trăng ẩn',ch:5,t:'skl',c:1,v:[9,12],d:v=>`Nhận ${v} Giáp. Trăng non: nhận gấp đôi.`,p:v=>blk(B.phase===0?v*2:v)},
+ zenith:{n:'Thiên đỉnh',ch:5,t:'pow',c:2,v:[2,3],d:v=>`Đầu mỗi lượt Trăng tròn: +${v} Lực.`,p:v=>{B.zen=(B.zen||0)+v}},
+ moondust:{n:'Bụi trăng',ch:5,t:'crv',c:1,v:[4,6],d:v=>`Khắc ${v}. Trăng sang pha kế tiếp.`,p:v=>{carve(v);B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}}
 };
 const STARTER=['strike','guard','sketch'];
 const LOCK={soul:15,echo:20,call:30,moonblade:40,opus:50};
@@ -489,7 +504,17 @@ const RL={
  coin:{n:'Đồng xu mẻ',d:'+8 vàng sau mỗi trận.'},
  thread:{n:'Chỉ bạc',d:'Sang lượt mới giữ lại một nửa Giáp.'},
  eye:{n:'Mắt đá',d:'Kẻ địch vào trận với 1 Nứt.'},
- heart:{n:'Tim đá',d:'Mỗi khi hoàn thành tượng: hồi 3 máu.'}};
+ heart:{n:'Tim đá',d:'Mỗi khi hoàn thành tượng: hồi 3 máu.'},
+ lens:{n:'Thấu kính',ch:3,d:'Kẻ địch đang Nứt nhận thêm 2 sát thương mỗi đòn.'},
+ vein:{n:'Mạch tinh thể',ch:3,d:'Đầu mỗi trận: Khắc 4.'},
+ glass:{n:'Gương vỡ',ch:3,d:'Lá đầu tiên mỗi trận có hiệu lực 2 lần.'},
+ chalice:{n:'Chén đền',ch:4,d:'Hạ tinh anh hoặc trùm: +5 máu tối đa.'},
+ pearl:{n:'Ngọc trai đen',ch:4,d:'Mỗi lần hồi máu trong trận: nhận 3 Giáp.'},
+ kelp:{n:'Rong thiêng',ch:4,d:'Đầu mỗi lượt: giảm 1 Yếu và 1 Nứt của bạn.'},
+ halo:{n:'Vành trăng',ch:5,d:'Trăng tròn: đòn đánh gây gấp đôi thay vì gấp rưỡi.'},
+ tail:{n:'Đuôi sao',ch:5,d:'Nhịp 5 cho thêm 1 Năng lượng nữa.'},
+ veil:{n:'Màn đêm',ch:5,d:'Đầu lượt Trăng non: nhận 6 Giáp.'}};
+const relPool=()=>Object.keys(RL).filter(r=>!R.relics.includes(r)&&(RL[r].ch||0)<=R.act);
 const NODE={battle:['Giao chiến','Một trận thường. Thưởng vàng và thẻ.'],elite:['Tinh anh','Kẻ địch mạnh. Thưởng thêm một bùa.'],
  rest:['Lửa trại','Hồi máu hoặc nâng cấp một lá.'],shop:['Lái buôn','Mua thẻ, bùa hoặc bỏ bớt một lá.'],
  event:['Dị sự','Một lựa chọn bất ngờ.'],boss:['Trùm','Trùm cuối chương. Hạ nó để xuống sâu hơn hoặc trở về.']};
@@ -502,7 +527,26 @@ const EV=[
    ['Cạy lấy vật gắn trên bệ (mất 8 máu, nhận 1 bùa)',()=>{R.hp=Math.max(1,R.hp-8);const r=newRelic();return r?'Nhận '+RL[r].n:'Bệ trống rỗng'}]]},
  {t:'Người mài dao',p:'Một ông lão ngồi mài dao bên suối, không ngẩng lên.',o:[
    ['Nhờ mài đồ nghề (nâng cấp 1 lá ngẫu nhiên)',()=>{const c=pick(R.deck.filter(c=>!c.up));if(!c)return'Không còn gì để mài';c.up=1;return C[c.id].n+' được nâng cấp'}],
-   ['Tặng ông bữa ăn (mất 15 vàng, +6 máu tối đa)',()=>{if(R.gold<15)return'Bạn không đủ vàng';R.gold-=15;R.max+=6;R.hp+=6;return'+6 máu tối đa'}]]}];
+   ['Tặng ông bữa ăn (mất 15 vàng, +6 máu tối đa)',()=>{if(R.gold<15)return'Bạn không đủ vàng';R.gold-=15;R.max+=6;R.hp+=6;return'+6 máu tối đa'}]]},
+ {ch:3,t:'Hồ gương',p:'Mặt hồ đông lại thành pha lê, soi rõ từng lá bài trong túi bạn.',o:[
+   ['Soi và chép lại (nhân đôi 1 lá ngẫu nhiên không phải lá khởi đầu)',()=>{const c=pick(R.deck.filter(c=>!STARTER.includes(c.id)));if(!c)return'Mặt hồ không soi ra gì';gain(c.id,c.up);return'Thêm một lá '+C[c.id].n}],
+   ['Đập lấy pha lê (mất 5 máu, +35 vàng)',()=>{R.hp=Math.max(1,R.hp-5);R.gold+=35;return'+35 vàng'}]]},
+ {ch:3,t:'Cây tinh thể',p:'Một thân cây trong suốt mọc giữa hang, cành trĩu những quả phát sáng.',o:[
+   ['Hái quả sáng (+8 máu tối đa)',()=>{R.max+=8;R.hp+=8;return'+8 máu tối đa'}],
+   ['Bẻ cành làm đục (mất 10 máu, nâng cấp 2 lá ngẫu nhiên)',()=>{R.hp=Math.max(1,R.hp-10);const a=shuffle(R.deck.filter(c=>!c.up)).slice(0,2);a.forEach(c=>c.up=1);return a.length?a.map(c=>C[c.id].n).join(', ')+' được nâng cấp':'Không còn gì để nâng cấp'}]]},
+ {ch:4,t:'Giếng cầu nguyện',p:'Nước giếng trong đến đáy. Dưới đó lấp lánh thứ gì người trước bỏ lại.',o:[
+   ['Thả 30 vàng xuống giếng (hồi đầy máu)',()=>{if(R.gold<30)return'Bạn không đủ vàng';R.gold-=30;R.hp=R.max;return'Hồi đầy máu'}],
+   ['Lặn xuống vớt (mất 12 máu, nhận 1 bùa)',()=>{R.hp=Math.max(1,R.hp-12);const r=newRelic();return r?'Nhận '+RL[r].n:'Đáy giếng trống trơn'}]]},
+ {ch:4,t:'Bích họa chìm',p:'Bức tường ngập nửa trong nước, vẽ một người thợ đang tạc mặt trăng.',o:[
+   ['Chép lại nét vẽ (nhận 1 thẻ Sức mạnh đã nâng cấp)',()=>{const id=pick(pool().filter(i=>C[i].t==='pow'));gain(id,1);return'Nhận '+C[id].n+'+'}],
+   ['Cạo lớp vàng lá (+40 vàng)',()=>{R.gold+=40;return'+40 vàng'}]]},
+ {ch:5,t:'Đài ngắm sao',p:'Trên đỉnh có một đài đá tròn. Trời gần đến mức tưởng với tay là tới.',o:[
+   ['Ngồi tới sáng, bỏ bớt gánh nặng (bỏ 1 lá khởi đầu khỏi bộ bài)',()=>{const i=R.deck.findIndex(c=>STARTER.includes(c.id)&&!c.up);if(i<0)return'Không còn lá khởi đầu nào để bỏ';const n=C[R.deck[i].id].n;R.deck.splice(i,1);return'Đã bỏ một lá '+n}],
+   ['Nhặt đá trời quanh đài (+3 nguyên liệu)',()=>{R.mat+=3;return'+3 nguyên liệu'}]]},
+ {ch:5,t:'Người thợ trên đỉnh',p:'Một bà lão tạc dở pho tượng cao quá đầu, tay vẫn đều như chưa từng nghỉ.',o:[
+   ['Xin đứng xem (nâng cấp mọi lá Khắc)',()=>{const a=R.deck.filter(c=>C[c.id].t==='crv'&&!c.up);a.forEach(c=>c.up=1);return a.length?a.length+' lá Khắc được nâng cấp':'Bà gật đầu: bạn đã thạo rồi'}],
+   ['Phụ bà một buổi (mất 8 máu, nhận 1 bùa)',()=>{R.hp=Math.max(1,R.hp-8);const r=newRelic();return r?'Nhận '+RL[r].n:'Bà không còn gì để tặng'}]]}];
+function pickEv(){const c=chIdx(R.act),own=EV.map((e,i)=>i).filter(i=>EV[i].ch===c),gen=EV.map((e,i)=>i).filter(i=>EV[i].ch==null);return pick(own.length&&Math.random()<.6?own:gen)}
 
 /* ============ tay nghề (giữ qua mọi chuyến) ============ */
 const SKL={atk:['Vung đục','Tăng khi đánh lá Đòn đánh. Mỗi 3 cấp: đòn đánh +1 sát thương.'],
@@ -572,6 +616,18 @@ const e=(a,b,c,d)=>{X.beginPath();X.ellipse(a,b,c,d,0,0,7);X.fill()},
 /* ============ hình minh họa từng lá thẻ (lưới 32x20) ============ */
 const ar=(cx,cy,rad,s0,s1,w)=>{X.lineWidth=w||1.5;X.beginPath();X.arc(cx,cy,rad,s0,s1);X.stroke()};
 const ART={
+ prism(){p(16,2,26,17,6,17);K(()=>p(16,6,22,15,10,15));l(0,10,9,10,1.2);l(23,8,31,4,1);l(24,11,31,11,1);l(23,14,31,18,1)},
+ facet(){p(16,1,26,8,16,19,6,8);K(()=>{l(6,8,26,8,1);l(11,8,16,18,1);l(21,8,16,18,1);l(11,8,16,2,1);l(21,8,16,2,1)})},
+ geode(){e(16,11,12,8);K(()=>e(16,11,8.5,5.5));p(10,16,12.5,8,15,16);p(14.5,16,17.5,6,20.5,16);p(19,16,21,10,23,16)},
+ inspire(){r(9,16,14,3);p(12,16,20,16,18.5,7,13.5,7);e(16,5,2.6,2.6);l(26,2,26,9,1.2);l(22.5,5.5,29.5,5.5,1.2);l(5,4,5,9,1);l(2.5,6.5,7.5,6.5,1);K(()=>l(14,12,18,12,1))},
+ tide(){[6,16,26].forEach(x=>{e(x,9,5.5,5.5);K(()=>e(x+2,11.5,5,4.5))});r(0,15,32,1.6);r(4,18,24,1.2)},
+ siphon(){p(12,2,17,11,7,11);e(12,12,5.5,5.5);K(()=>e(10.5,12.5,1.4,2));l(24,17,24,6,1.6);p(21,7,27,7,24,2)},
+ rite(){p(9,3,23,3,20,11,12,11);r(15,11,2,5);r(11,16,10,2);K(()=>r(11,5,10,1));r(5,2,1,1);r(26,5,1,1);r(4,9,1,1);r(27,12,1,1)},
+ cleanse(){[8,16,24].forEach((x,i)=>{const y=i%2?1:4;p(x,y,x+3,y+6,x-3,y+6);e(x,y+7,3,3)});r(4,17,24,1.5)},
+ comet(){e(23,6,5,5);K(()=>e(23,6,2,2));l(19,9,3,18,2.4);l(17,6,5,11,1.2);l(23,12,11,19,1.2)},
+ newmoon(){e(16,10,8.5,8.5);K(()=>e(16,10,7,7));r(3,3,1,1);r(28,5,1,1);r(5,16,1,1);r(27,15,1,1);l(11,15,21,5,1)},
+ zenith(){p(1,20,10,9,14,14,17,20);p(15,20,22,11,31,20);e(16,5,4.5,4.5);K(()=>{l(10,9,11,13,1);l(22,11,23,15,1)})},
+ moondust(){e(11,9,7.5,7.5);K(()=>e(14.5,7,6.5,6.5));r(20,12,2,2);r(24,8,1,1);r(26,15,1,1);r(22,17,1,1);r(28,11,2,2);r(18,16,1,1)},
  strike(){r(2,12,14,7);l(12,11,24,3,2.6);l(9,8,7,5,1);l(13,7,13,4,1);l(6,11,3,9,1);K(()=>l(4,15,9,13,1))},
  guard(){p(10,2,22,2,22,10,16,18,10,10);K(()=>p(12,4,20,4,20,9.5,16,15,12,9.5));l(16,6,16,12,1.6);l(13.5,8,18.5,8,1.6)},
  sketch(){r(5,2,17,16);K(()=>r(6.5,3.5,14,13));l(8,14,11,8,1);l(11,8,14,12,1);l(14,12,18,6,1);l(21,15,28,5,2.4);p(20,14,22,16,19.5,17.5)},
@@ -662,11 +718,11 @@ const SPR={
 };
 
 /* ============ lượt chơi ============ */
-function pool(){return Object.keys(C).filter(i=>!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame)}
+function pool(){return Object.keys(C).filter(i=>!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame&&(C[i].ch||0)<=(R?R.act:9))}
 function seen(id){if(!M.meta.seen.includes(id))M.meta.seen.push(id)}
 function gain(id,up){R.deck.push({id,up:up?1:0});seen(id)}
-function newRelic(){const a=Object.keys(RL).filter(r=>!R.relics.includes(r));if(!a.length)return null;const r=pick(a);R.relics.push(r);if(r==='pouch'){R.max+=10;R.hp+=10}return r}
-function heal(n){if(n>2&&R.hp<R.max)sfx('heal');R.hp=Math.min(R.max,R.hp+n)}
+function newRelic(){const a=relPool();if(!a.length)return null;const r=pick(a);R.relics.push(r);if(r==='pouch'){R.max+=10;R.hp+=10}return r}
+function heal(n){if(B&&n>0&&R.relics.includes('pearl'))B.block+=3;if(n>2&&R.hp<R.max)sfx('heal');R.hp=Math.min(R.max,R.hp+n)}
 function genMap(){const m=[['battle']],w=['battle','battle','event','shop','rest'];
  for(let i=1;i<8;i++){let a=pick(w),b=pick(w);while(b===a)b=pick(w);if(i===3||i===6)a='elite';if(i<3&&a==='rest')a='battle';m.push([a,b])}
  m.push(['rest','shop']);m.push(['boss']);return m}
@@ -679,8 +735,8 @@ function enter(t){sfx('go');
  if(t==='battle'||t==='elite'||t==='boss')startBattle(t);
  else if(t==='rest')go('rest');
  else if(t==='shop'){const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
-   R.shop={cards:ids.map(id=>({id,price:35+rnd(25),sold:0})),relic:(()=>{const a=Object.keys(RL).filter(r=>!R.relics.includes(r));return a.length?{id:pick(a),price:85,sold:0}:null})(),rm:0};go('shop')}
- else{R.ev=rnd(EV.length);go('event')}}
+   R.shop={cards:ids.map(id=>({id,price:35+rnd(25),sold:0})),relic:(()=>{const a=relPool();return a.length?{id:pick(a),price:85,sold:0}:null})(),rm:0};go('shop')}
+ else{R.ev=pickEv();go('event')}}
 function over(win){const dp=depth(R);let fame=Math.round((dp*2+R.art*3+(win?30*R.bosses:0))*(1+.25*(R.asc||0))),daily=null,ascUp=false;
  if(win){M.meta.won=M.meta.won||{};M.meta.won[R.cls]=1;if(Object.keys(CLS).every(k=>M.meta.won[k]))ach('three');if((R.asc||0)>=3)ach('asc3');if(!R.daily&&(R.asc||0)===(M.meta.asc||0)&&M.meta.asc<10){M.meta.asc=(M.meta.asc||0)+1;ascUp=true}}
  if(R.daily){const sc=dp*10+R.art*5+R.bosses*50;let D=M.meta.daily;if(!D||D.date!==R.daily)D=M.meta.daily={date:R.daily,best:0,tries:0};
@@ -698,7 +754,7 @@ function startBattle(kind){const set=enc(kind);
  R.fed=0;scr='battle';startTurn()}
 function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
 function eDmg(e,v){let d=v+e.str;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
-function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3);if(B.weak)d*=.75;if(B.phase===3)d*=1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3);if(B.weak)d*=.75;if(e.vuln&&R.relics.includes('lens'))d+=2;if(B.phase===3)d*=R.relics.includes('halo')?2:1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
 function raw(e,d,pi){const a=pi?0:Math.min(e.block,d),was=e.hp>0;e.block-=a;e.hp=Math.max(0,e.hp-(d-a));e.fl=1;e.pop=(e.pop||0)+(d-a);if(was&&e.hp<=0){sfx('kill');if(R.relics.includes('fang'))B.energy++}}
 function prev(c,e){const d=C[c.id],v=d.v[c.up?1:0],[b,h,pi]=d.pv?d.pv(v,e,B.combo+1):[v,d.h||1];let bl=pi?0:e.block,t=0;for(let j=0;j<h;j++){const dm=pDmg(e,b),a=Math.min(bl,dm);bl-=a;t+=dm-a}return t*(B.echo?2:1)}
 function hit(e,v,pi){if(!e||e.hp<=0)return;const dm=pDmg(e,v);if(dm>=40)ach('big40');raw(e,dm,pi);sfx('hit')}
@@ -711,15 +767,15 @@ function statues(kind){B.statues.filter(s=>s.k===kind).forEach(s=>{
  if(kind==='wolf'){const a=alive();if(a.length)raw(pick(a),4*s.q)}})}
 function startTurn(){B.turn++;B.phfl=1;B.phase=(B.phase+1)%(R.mod==='dark'?3:4);sfx(B.phase===3?'full':'turn');B.block=B.turn===1?B.block:R.relics.includes('thread')?B.block>>1:0;B.combo=0;B.energy=maxE()+B.nextE+(B.turn===1&&R.relics.includes('lantern')?1:0)+(B.phase===3&&R.cls==='wander'?1:0);
  banner(B.turn===1?(B.kind==='boss'?'TRÙM':B.kind==='elite'?'TINH ANH':'GIAO CHIẾN'):'LƯỢT '+B.turn,B.turn===1&&B.kind!=='battle'&&B.kind!=='grind');
- B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');
+ B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===0&&R.relics.includes('veil'))blk(6);if(B.phase===3&&B.zen)B.str+=B.zen;if(R.relics.includes('kelp')){if(B.weak)B.weak--;if(B.vuln)B.vuln--}if(B.turn===1){if(R.relics.includes('vein'))carve(4);if(R.relics.includes('glass'))B.echo=1}if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');
  if(B.turn===1&&R.relics.includes('anvil')){const c=pick(B.hand.filter(c=>!c.up));if(c)c.up=1}B.sel=-1;B.busy=false;render()}
-function costOf(c){const d=C[c.id];if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
+function costOf(c){const d=C[c.id];if(d.cz&&B&&d.cz())return 0;if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
 function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
 function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pending)return;
  const el=document.querySelector('.hand .card[data-i="'+i+'"]');if(el){const r=el.getBoundingClientRect(),k=el.cloneNode(true);k.className=k.className.replace('sel','')+' fly';k.removeAttribute('data-act');k.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;$('#fx').appendChild(k);setTimeout(()=>k.remove(),320)}
  const cost=costOf(c);if(d.t==='skl'&&B.free)B.free=false;B.energy-=cost;B.hand.splice(i,1);B.sel=-1;B.combo++;sfx('play',d.t,B.combo);if(B.combo===3||B.combo===5)setTimeout(()=>sfx('combo',B?B.combo:3),90);
  if(B.combo>=7)ach('combo7');
- if(B.combo===3){draw(1);if(R.relics.includes('drum'))blk(3);B.note='Nhịp 3: rút 1 lá'}if(B.combo===5){B.energy++;B.note='Nhịp 5: +1 Năng lượng'}
+ if(B.combo===3){draw(1);if(R.relics.includes('drum'))blk(3);B.note='Nhịp 3: rút 1 lá'}if(B.combo===5){B.energy+=R.relics.includes('tail')?2:1;B.note='Nhịp 5: +1 Năng lượng'}
  if(d.t==='atk')xp('atk',2);if(d.t==='skl')xp('def',2);
  const v=d.v[c.up?1:0],run=()=>{if(d.pv){const[b,h,pi]=d.pv(v,e,B.combo);for(let j=0;j<h;j++)hit(e,b,pi)}if(d.p)d.p(v,e,c)},ec=B.echo&&c.id!=='echo';
  run();if(ec){B.echo=0;run()}if(d.t!=='pow'&&!d.x)B.disc.push(c);
@@ -729,6 +785,7 @@ function checkWin(){if(alive().length||B.pending)return false;
  if(R.relics.includes('bread'))heal(5);sfx('win');
  if(B.kind==='grind'){R.mat+=2;R.gold+=6;B=null;M.run=R;save();go('map');toast('Bãi luyện: +2 vật liệu, +6 vàng');return true}
  if(B.kind!=='battle'&&B.kind!=='grind'&&!B.lost)ach('flawless');
+ if(B.kind!=='battle'&&B.kind!=='grind'&&R.relics.includes('chalice')){R.max+=5;R.hp+=5}
  if(B.kind==='boss'){ach('boss1');if(B.enemies[0].id==='lord')ach('lord');R.bosses++;P={boss:B.enemies[0].n,relic:newRelic()};R.step=10;B=null;M.run=R;save();go('descend');return true}
  const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
  R.reward={gold:((B.kind==='elite'?35:14)+rnd(10))*(R.mod==='blood'?2:1)+(R.relics.includes('coin')?8:0),cards:ids,relic:B.kind==='elite'?newRelic():null,mat:B.kind==='elite'?2:1};R.gold+=R.reward.gold;R.mat+=R.reward.mat;B=null;go('reward');return true}
@@ -909,7 +966,7 @@ const A={
   play(i,dd.tg?al[0]:null)},
  foe(d){const e=B.enemies[+d.i],c=B.hand[B.sel];if(!c||!e||B.busy||e.hp<=0)return;if(C[c.id].tg&&playable(c))play(B.sel,e)},
  statue(d){const s=B.statues[+d.i];toast(SK[s.k].n+(s.q>1?' (Tuyệt tác)':'')+': '+SK[s.k].d(s.q))},
- mkstatue(d){B.statues.push({k:d.k,q:B.pending});if(B.statues.length>3)B.statues.shift();R.art++;if(B.pending>1)ach('opus');if(R.art>=8)ach('art8');if(R.relics.includes('heart'))heal(3);B.pending=0;modal('');sfx('statue');fx('flash','',380);
+ mkstatue(d){B.statues.push({k:d.k,q:B.pending});if(B.statues.length>3)B.statues.shift();R.art++;if(B.insp)B.str+=B.insp;if(B.pending>1)ach('opus');if(R.art>=8)ach('art8');if(R.relics.includes('heart'))heal(3);B.pending=0;modal('');sfx('statue');fx('flash','',380);
   if(B.carve>=B.need){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}
   if(B.pending){render();return}
   if(checkWin())return;if(B.resume){B.resume=false;enemyPhase()}else render()},
