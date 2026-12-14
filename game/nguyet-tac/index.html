@@ -276,6 +276,15 @@ h1.lose{color:var(--red)}
 .ach.done{border-color:var(--gold)}
 .ach.done b{color:var(--gold)}
 .bit.jade{background:var(--jade)}
+.slot{position:relative}
+.sq{position:absolute;right:-2px;top:-2px;background:var(--gold);color:var(--on);font-weight:400;font-size:16px;line-height:1;padding:0 3px}
+.sky{font-size:18px;padding:2px 6px;border-color:var(--moon);color:var(--moon);flex:none}
+.sky.blood{border-color:var(--red);color:var(--red)}
+.sky.star,.sky.bright{border-color:var(--gold);color:var(--gold)}
+.quest{width:100%;border:2px dashed var(--gold);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.quest>b{font-weight:400;color:var(--gold)}
+.quest.done{border-style:solid;border-color:var(--jade)}
+.quest.done>b{color:var(--jade)}
 </style>
 </head>
 <body>
@@ -380,7 +389,7 @@ const C={
  dull:{n:'Làm cùn',t:'skl',c:1,tg:1,v:[4,7],d:v=>`Gây 2 Yếu. Nhận ${v} Giáp.`,p:(v,e)=>{e.weak+=2;blk(v)}},
  wall:{n:'Tường đá',t:'skl',c:1,v:[6,9],d:v=>`Nhận ${v} Giáp, thêm 3 cho mỗi tượng.`,p:v=>blk(v+3*B.statues.length)},
  call:{n:'Gọi trăng',t:'skl',c:1,cu:0,x:1,v:[0,0],d:()=>`Trăng sang pha kế tiếp. Tiêu hao.`,p:()=>{B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}},
- soul:{n:'Thổi hồn',t:'skl',c:1,v:[1,2],d:v=>`Kích hoạt mọi tượng ${v} lần.`,p:v=>{for(let i=0;i<v;i++){statues('guard');statues('muse');statues('wolf')}}},
+ soul:{n:'Thổi hồn',t:'skl',c:1,v:[1,2],d:v=>`Kích hoạt mọi tượng ${v} lần.`,p:v=>{for(let i=0;i<v;i++){statues('guard');statues('muse');statues('wolf');statues('seer');statues('crane')}}},
  rough:{n:'Tạc thô',t:'crv',c:1,v:[5,7],d:v=>`Khắc ${v}.`,p:v=>carve(v)},
  fine:{n:'Tỉ mỉ',t:'crv',c:2,v:[6,9],d:v=>`Khắc ${v}. Nhận ${v} Giáp.`,p:v=>{carve(v);blk(v)}},
  moonlit:{n:'Nương trăng',t:'crv',c:1,v:[3,5],d:v=>`Khắc ${v}. Nếu Trăng tròn: +1 Năng lượng.`,p:v=>{if(B.phase===3)B.energy++;carve(v)}},
@@ -423,7 +432,21 @@ const LOCK={soul:15,echo:20,call:30,moonblade:40,opus:50};
 const SK={
  wolf:{n:'Sói đá',d:q=>`Cuối lượt: gây ${4*q} sát thương lên một kẻ địch.`},
  guard:{n:'Hộ vệ',d:q=>`Đầu lượt: nhận ${4*q} Giáp.`},
- muse:{n:'Nàng thơ',d:q=>`Đầu lượt: rút thêm ${q} lá.`}};
+ muse:{n:'Nàng thơ',d:q=>`Đầu lượt: rút thêm ${q} lá.`},
+ crane:{n:'Hạc đá',lock:60,d:q=>`Cuối lượt: hồi ${2*q} máu.`},
+ seer:{n:'Cú tiên tri',lock:120,d:q=>`Đầu lượt: gây ${q} Nứt lên một kẻ địch.`}};
+/* ============ trời đêm: điều kiện ngẫu nhiên của trận ============ */
+const SKY={blood:['Trăng máu','Mọi sát thương, của bạn lẫn kẻ địch, tăng 25%.'],fog:['Sương mù','Ở các lượt chẵn, bạn không thấy ý định của kẻ địch.'],
+ star:['Mưa sao','Đầu mỗi lượt, một lá trên tay có giá 0 trong lượt đó.'],bright:['Trăng tỏ','Trận này mở đầu ngay ở Trăng tròn.']};
+/* ============ đơn đặt hàng: mỗi chương nhận một đơn ============ */
+const QUEST={art:['Tạc 3 tượng trong chương này',3,'+45 vàng',()=>{R.gold+=45}],
+ opus:['Tạc 1 tuyệt tác lúc Trăng tròn',1,'nâng cấp 2 lá ngẫu nhiên',()=>shuffle(R.deck.filter(c=>!c.up)).slice(0,2).forEach(c=>c.up=1)],
+ clean:['Thắng 2 trận không mất máu',2,'+6 máu tối đa',()=>{R.max+=6;R.hp+=6}],
+ combo:['Đạt Nhịp 5 ba lần',3,'1 bùa',()=>newRelic()],
+ elite:['Hạ 2 tinh anh trong chương này',2,'1 bùa',()=>newRelic()],
+ merge:['Ghép một tượng lên bậc 3',1,'+50 vàng',()=>{R.gold+=50}]};
+function newQuests(){R.quest=null;R.qo=shuffle(Object.keys(QUEST)).slice(0,2)}
+function qp(id,n){const q=R&&R.quest;if(!q||q.id!==id||q.done)return;q.n+=n||1;if(q.n>=QUEST[id][1]){q.done=1;R.qdone=(R.qdone||0)+1;QUEST[id][3]();toast('Xong đơn hàng: '+QUEST[id][2]);sfx('level');if(R.qdone>=3)ach('quest3')}}
 const E={
  rat:{n:'Chuột mỏ',hp:[16,20],s:11,m:[['atk',5],['atk',6],['blk',5]]},
  bat:{n:'Dơi hang',hp:[12,15],s:29,m:[['atk',3,2],['weak',1],['atk',4]]},
@@ -449,12 +472,12 @@ const E={
  idol:{n:'Tượng thờ',hp:[96,104],s:521,tier:4,m:[['str',3],['blk',18],['atk',20]]},
  priest:{n:'Tư tế bùn',hp:[64,70],s:523,tier:4,m:[['heal',12],['vuln',2],['atk',14]]},
  warden:{n:'Hộ pháp đá',hp:[185,195],s:541,tier:4,m:[['blk',20],['atk',13,2],['str',4],['atk',28],['weak',2]]},
- levi:{n:'Thủy Tổ',hp:[435,435],s:547,boss:1,tier:4,m:[['atk',20],['leech',14],['atk',7,4],['weak',2],['str',4],['blk',25],['atk',30]]},
+ levi:{n:'Thủy Tổ',hp:[490,490],s:547,boss:1,tier:4,m:[['atk',20],['leech',14],['atk',7,4],['weak',2],['str',4],['blk',25],['atk',30]]},
  hare:{n:'Thỏ trăng',hp:[66,72],s:557,tier:5,m:[['atk',9,2],['str',3],['atk',17]]},
  star:{n:'Sao sa',hp:[54,60],s:563,tier:5,m:[['vuln',2],['atk',20],['eclipse']]},
  herald:{n:'Sứ giả đỉnh',hp:[104,112],s:569,tier:5,m:[['blk',20],['atk',13,2],['weak',2],['atk',24]]},
  sentinel:{n:'Kẻ gác đỉnh',hp:[220,230],s:571,tier:5,m:[['eclipse'],['atk',15,2],['str',4],['blk',22],['atk',32]]},
- lord:{n:'Nguyệt Chủ',hp:[490,490],s:577,boss:1,tier:5,m:[['eclipse'],['atk',22],['atk',8,4],['str',4],['vuln',2],['leech',16],['atk',30]]},
+ lord:{n:'Nguyệt Chủ',hp:[560,560],s:577,boss:1,tier:5,m:[['eclipse'],['atk',22],['atk',8,4],['str',4],['vuln',2],['leech',16],['atk',30]]},
  eclipse:{n:'Nguyệt Thực',hp:[150,150],s:211,boss:1,m:[["atk",11],["vuln",2],["atk",6,3],['eclipse'],['str',2],['atk',15]]}};
 const ENC={easy:[['rat'],['bat','bat'],['rat','bat']],hard:[['wolf'],['golem'],['wolf','bat'],['rat','rat','bat']],elite:[['knight']],boss:[['eclipse']]};
 const ENC2={easy:[['moth'],['wisp','bat'],['crab']],hard:[['crab','wisp'],['moth','moth'],['golem','wisp'],['wolf','wolf']]};
@@ -484,6 +507,7 @@ const ACH={boss1:['Hạ trùm đầu tiên','Hạ một trùm cuối chương.',
  deep20:['Mỏ sâu','Xuống tới tầng 20.',15],deep30:['Lòng núi','Xuống tới tầng 30.',25],deep50:['Vực thẳm','Xuống tới tầng 50.',40],
  three:['Ba nghề một thân','Trở về thắng lợi bằng cả ba lớp nghề.',30],master:['Bậc thầy','Đưa một tay nghề lên cấp 10.',30],
  lord:['Chạm tới trăng','Hạ Nguyệt Chủ ở Đỉnh nguyệt.',50],
+ quest3:['Thợ có tiếng','Hoàn thành 3 đơn đặt hàng trong một chuyến.',25],
  asc3:['Thử lửa','Trở về thắng lợi ở Bậc thử thách 3.',30],streak3:['Đều tay','Chơi thử thách hằng ngày 3 ngày liền.',20]};
 function ach(id){if(!M.meta.ach)M.meta.ach={};if(M.meta.ach[id])return;M.meta.ach[id]=1;M.meta.fame+=ACH[id][2];toast('Thành tựu: '+ACH[id][0]+' · +'+ACH[id][2]+' Danh vọng');sfx('level')}
 const RL={
@@ -714,6 +738,8 @@ const SPR={
  p_sculptor(){e(16,7,4,4);p(11,12,21,12,23,26,9,26);Mi(()=>r(11,26,4,5));l(21,14,26,9,2);l(26,9,27,3,1.6);l(11,14,6,18,2);r(2,17,6,4);r(11,3,10,2);K(()=>{Mi(()=>e(14.3,7.5,.8,.8));l(12,18,20,18,1)})},
  p_smith(){e(16,6,4,4);p(13,8,19,8,16,13);r(7,11,18,6);r(10,16,12,10);Mi(()=>r(10,26,5,5));l(23,14,27,7,2.4);r(23,1,8,6);K(()=>{Mi(()=>e(14.3,5.5,.8,.8));l(10,21,22,21,1);r(15.5,26,1,5)})},
  p_wander(){p(16,0,23,10,9,10);p(10,9,22,9,26,30,6,30);l(28,6,28,31,1.6);e(28,4,3.2,3.2);K(()=>{e(29.4,3.2,2.5,2.5);e(16,8,3,2.8);p(8,30,11,25,14,30);p(18,30,21,25,24,30)});Mi(()=>e(14.8,8,.75,.75))},
+ s_crane(){ped();e(14,19,5.5,4);l(18,17,20,7,2);e(20.5,6,2.2,2.2);l(22,6,28,7.5,1.3);l(13,22,13,25,1.2);l(16,22,16,25,1.2);p(9,18,4,22,10,21);K(()=>{l(11,18.5,17,19.5,1);e(21,5.6,.6,.6)})},
+ s_seer(){ped();e(16,16,6.5,8.5);Mi(()=>p(10.5,6,14,10,10,12));K(()=>{Mi(()=>e(13.3,13,2.1,2.1));p(15,15.5,17,15.5,16,18.5);l(13,21,15,22,1);l(17,22,19,21,1)});Mi(()=>e(13.3,13,.8,.8))},
  s_muse(){ped();e(16,6,3.4,3.4);p(13,10,19,10,23,25,9,25);Mi(()=>{l(13,11,8,4,1.6);l(12.5,6,11,12,1.4)});e(7,2.5,1.2,1.2);e(25,2.5,1.2,1.2);K(()=>{l(16,14,13,25,1);l(16,14,19,25,1)})}
 };
 
@@ -729,7 +755,7 @@ function genMap(){const m=[['battle']],w=['battle','battle','event','shop','rest
 function newRun(cls,plan,asc){const c=CLS[cls]||CLS.sculptor,mod=plan?plan.mod:null,hp=c.hp+2*lv('end')-(mod==='soft'?15:0);
  if(plan)RNG=plan.r;const map=genMap();RNG=Math.random;
  R={hp,max:hp,gold:40,deck:[],relics:[],step:0,map,art:0,mat:0,armor:0,fed:0,grind:0,act:0,bosses:0,cls:CLS[cls]?cls:'sculptor',mod,daily:plan?plan.date:null,asc:plan?0:asc||0};
- c.deck.forEach(id=>gain(id));if(mod==='dark')newRelic();M.meta.runs++;M.run=R;save();go('map')}
+ c.deck.forEach(id=>gain(id));if(mod==='dark')newRelic();newQuests();M.meta.runs++;M.run=R;save();go('map')}
 function next(){R.step++;R.grind=0;{const dp=depth(R);if(dp>=20)ach('deep20');if(dp>=30)ach('deep30');if(dp>=50)ach('deep50')}R.shop=null;R.reward=null;R.ev=null;M.run=R;save();go('map')}
 function enter(t){sfx('go');
  if(t==='battle'||t==='elite'||t==='boss')startBattle(t);
@@ -747,14 +773,14 @@ function over(win){const dp=depth(R);let fame=Math.round((dp*2+R.art*3+(win?30*R
 
 /* ============ trận đấu ============ */
 const alive=()=>B.enemies.filter(e=>e.hp>0);
-function startBattle(kind){const set=enc(kind);
- B={kind,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0)));return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
+function startBattle(kind){const set=enc(kind),sky=kind!=='grind'&&R.act>=1&&Math.random()<.4?pick(Object.keys(SKY)):null;
+ B={kind,sky,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0)));return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
    draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor,str:R.fed+(R.relics.includes('whet')?1:0)+(R.cls==='smith'?1:0),weak:0,vuln:0,
-   phase:R.relics.includes('shard')?1:3,turn:0,carve:0,need:R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10,statues:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:0,ward:0,nextE:0};
+   phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:0,need:R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10,statues:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:0,ward:0,nextE:0};
  R.fed=0;scr='battle';startTurn()}
 function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
-function eDmg(e,v){let d=v+e.str;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
-function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3);if(B.weak)d*=.75;if(e.vuln&&R.relics.includes('lens'))d+=2;if(B.phase===3)d*=R.relics.includes('halo')?2:1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function eDmg(e,v){let d=v+e.str;if(B.sky==='blood')d*=1.25;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3);if(B.sky==='blood')d*=1.25;if(B.weak)d*=.75;if(e.vuln&&R.relics.includes('lens'))d+=2;if(B.phase===3)d*=R.relics.includes('halo')?2:1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
 function raw(e,d,pi){const a=pi?0:Math.min(e.block,d),was=e.hp>0;e.block-=a;e.hp=Math.max(0,e.hp-(d-a));e.fl=1;e.pop=(e.pop||0)+(d-a);if(was&&e.hp<=0){sfx('kill');if(R.relics.includes('fang'))B.energy++}}
 function prev(c,e){const d=C[c.id],v=d.v[c.up?1:0],[b,h,pi]=d.pv?d.pv(v,e,B.combo+1):[v,d.h||1];let bl=pi?0:e.block,t=0;for(let j=0;j<h;j++){const dm=pDmg(e,b),a=Math.min(bl,dm);bl-=a;t+=dm-a}return t*(B.echo?2:1)}
 function hit(e,v,pi){if(!e||e.hp<=0)return;const dm=pDmg(e,v);if(dm>=40)ach('big40');raw(e,dm,pi);sfx('hit')}
@@ -764,18 +790,19 @@ function carve(n){n+=(R.relics.includes('chisel')?1:0)+Math.floor(lv('crv')/4);x
  if(B.carve>=B.need&&!B.pending){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}}
 function statues(kind){B.statues.filter(s=>s.k===kind).forEach(s=>{
  if(kind==='guard')blk(4*s.q);if(kind==='muse')draw(s.q);
+ if(kind==='crane')heal(2*s.q);if(kind==='seer'){const a=alive();if(a.length)pick(a).vuln+=s.q}
  if(kind==='wolf'){const a=alive();if(a.length)raw(pick(a),4*s.q)}})}
 function startTurn(){B.turn++;B.phfl=1;B.phase=(B.phase+1)%(R.mod==='dark'?3:4);sfx(B.phase===3?'full':'turn');B.block=B.turn===1?B.block:R.relics.includes('thread')?B.block>>1:0;B.combo=0;B.energy=maxE()+B.nextE+(B.turn===1&&R.relics.includes('lantern')?1:0)+(B.phase===3&&R.cls==='wander'?1:0);
  banner(B.turn===1?(B.kind==='boss'?'TRÙM':B.kind==='elite'?'TINH ANH':'GIAO CHIẾN'):'LƯỢT '+B.turn,B.turn===1&&B.kind!=='battle'&&B.kind!=='grind');
- B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===0&&R.relics.includes('veil'))blk(6);if(B.phase===3&&B.zen)B.str+=B.zen;if(R.relics.includes('kelp')){if(B.weak)B.weak--;if(B.vuln)B.vuln--}if(B.turn===1){if(R.relics.includes('vein'))carve(4);if(R.relics.includes('glass'))B.echo=1}if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');
+ B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===0&&R.relics.includes('veil'))blk(6);if(B.phase===3&&B.zen)B.str+=B.zen;if(R.relics.includes('kelp')){if(B.weak)B.weak--;if(B.vuln)B.vuln--}if(B.turn===1){if(B.sky)toast(SKY[B.sky][0]+': '+SKY[B.sky][1]);if(R.relics.includes('vein'))carve(4);if(R.relics.includes('glass'))B.echo=1}if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');statues('seer');[...B.hand,...B.draw,...B.disc].forEach(c=>{c.z=0});draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');if(B.sky==='star'&&B.hand.length){const c=pick(B.hand.filter(c=>C[c.id].c>0));if(c)c.z=1}
  if(B.turn===1&&R.relics.includes('anvil')){const c=pick(B.hand.filter(c=>!c.up));if(c)c.up=1}B.sel=-1;B.busy=false;render()}
-function costOf(c){const d=C[c.id];if(d.cz&&B&&d.cz())return 0;if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
+function costOf(c){const d=C[c.id];if(c.z)return 0;if(d.cz&&B&&d.cz())return 0;if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
 function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
 function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pending)return;
  const el=document.querySelector('.hand .card[data-i="'+i+'"]');if(el){const r=el.getBoundingClientRect(),k=el.cloneNode(true);k.className=k.className.replace('sel','')+' fly';k.removeAttribute('data-act');k.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;$('#fx').appendChild(k);setTimeout(()=>k.remove(),320)}
  const cost=costOf(c);if(d.t==='skl'&&B.free)B.free=false;B.energy-=cost;B.hand.splice(i,1);B.sel=-1;B.combo++;sfx('play',d.t,B.combo);if(B.combo===3||B.combo===5)setTimeout(()=>sfx('combo',B?B.combo:3),90);
  if(B.combo>=7)ach('combo7');
- if(B.combo===3){draw(1);if(R.relics.includes('drum'))blk(3);B.note='Nhịp 3: rút 1 lá'}if(B.combo===5){B.energy+=R.relics.includes('tail')?2:1;B.note='Nhịp 5: +1 Năng lượng'}
+ if(B.combo===3){draw(1);if(R.relics.includes('drum'))blk(3);B.note='Nhịp 3: rút 1 lá'}if(B.combo===5){qp('combo');B.energy+=R.relics.includes('tail')?2:1;B.note='Nhịp 5: +1 Năng lượng'}
  if(d.t==='atk')xp('atk',2);if(d.t==='skl')xp('def',2);
  const v=d.v[c.up?1:0],run=()=>{if(d.pv){const[b,h,pi]=d.pv(v,e,B.combo);for(let j=0;j<h;j++)hit(e,b,pi)}if(d.p)d.p(v,e,c)},ec=B.echo&&c.id!=='echo';
  run();if(ec){B.echo=0;run()}if(d.t!=='pow'&&!d.x)B.disc.push(c);
@@ -784,6 +811,7 @@ function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pe
 function checkWin(){if(alive().length||B.pending)return false;
  if(R.relics.includes('bread'))heal(5);sfx('win');
  if(B.kind==='grind'){R.mat+=2;R.gold+=6;B=null;M.run=R;save();go('map');toast('Bãi luyện: +2 vật liệu, +6 vàng');return true}
+ if(B.kind!=='grind'&&!B.lost)qp('clean');if(B.kind==='elite')qp('elite');
  if(B.kind!=='battle'&&B.kind!=='grind'&&!B.lost)ach('flawless');
  if(B.kind!=='battle'&&B.kind!=='grind'&&R.relics.includes('chalice')){R.max+=5;R.hp+=5}
  if(B.kind==='boss'){ach('boss1');if(B.enemies[0].id==='lord')ach('lord');R.bosses++;P={boss:B.enemies[0].n,relic:newRelic()};R.step=10;B=null;M.run=R;save();go('descend');return true}
@@ -793,7 +821,7 @@ async function endTurn(){if(B.busy||B.pending)return;B.busy=true;B.sel=-1;sfx('t
  if(B.patience)carve(B.patience);
  if(B.pending){B.busy=false;B.resume=true;render();return}
  await enemyPhase()}
-async function enemyPhase(){B.busy=true;banner('KẺ ĐỊCH',1);statues('wolf');B.disc.push(...B.hand.filter(c=>!C[c.id].keep));B.hand=B.hand.filter(c=>C[c.id].keep);render();if(checkWin())return;
+async function enemyPhase(){B.busy=true;banner('KẺ ĐỊCH',1);statues('wolf');statues('crane');B.disc.push(...B.hand.filter(c=>!C[c.id].keep));B.hand=B.hand.filter(c=>C[c.id].keep);render();if(checkWin())return;
  for(const e of B.enemies){if(e.hp<=0)continue;await sleep(380);if(!B)return;e.block=0;const [t,v,n]=intent(e);
    if(t==='atk'||t==='leech'){for(let i=0;i<(n||1);i++){const d=eDmg(e,v),a=Math.min(B.block,d);B.block-=a;R.hp-=d-a;if(t==='leech')e.hp=Math.min(e.max,e.hp+d-a);if(d-a>0){B.pfl=1;B.ppop=(B.ppop||0)+d-a;B.lost=(B.lost||0)+d-a;xp('end',d-a)}if(B.thorns)raw(e,B.thorns)}sfx('ehit')}
    else if(t==='blk')e.block+=v;else if(t==='str')e.str+=v;else if(t==='weak')B.weak+=v+1;else if(t==='vuln')B.vuln+=v+1;
@@ -838,8 +866,9 @@ title(){return`<div class="scroll col title">
 map(){const opts=R.map[R.step];return topBar()+`<div class="scroll col">
  <div class="path">${R.map.map((_,i)=>`<i class="${i<R.step?'done':i===R.step?'now':''} ${i===9?'boss':''}"></i>`).join('')}</div>
  <p class="dim" style="text-align:center">Chương ${R.act+1} · ${chName(R.act)} · ${CLS[R.cls].n}${R.asc?' · Bậc '+R.asc:''}</p>${R.mod?`<p style="text-align:center">Thử thách: ${MOD[R.mod][0]}. <span class="dim">${MOD[R.mod][1]}</span></p>`:''}
+ ${R.qo?`<div class="quest"><b>Đơn đặt hàng · chọn một</b>${R.qo.map((k,i)=>`<button class="node" data-act="quest" data-i="${i}"><b>${QUEST[k][0]}</b><span class="dim">Thưởng: ${QUEST[k][2]}</span></button>`).join('')}</div>`:R.quest?`<div class="quest ${R.quest.done?'done':''}"><b>Đơn đặt hàng${R.quest.done?' · đã xong':''}</b><span>${QUEST[R.quest.id][0]} · ${Math.min(R.quest.n,QUEST[R.quest.id][1])}/${QUEST[R.quest.id][1]}</span><span class="dim">Thưởng: ${QUEST[R.quest.id][2]}</span></div>`:''}
  <h2>${R.step===9?'Đáy chương':'Chọn lối đi'}</h2>
- ${opts.map((t,i)=>`<button class="node ${t==='elite'||t==='boss'?'danger':''}" data-act="node" data-i="${i}"><b>${t==='boss'?E[BOSS[R.act%3]].n:NODE[t][0]}</b><span class="dim">${NODE[t][1]}</span></button>`).join('')}
+ ${opts.map((t,i)=>`<button class="node ${t==='elite'||t==='boss'?'danger':''}" data-act="node" data-i="${i}"><b>${t==='boss'?E[CHAP[chIdx(R.act)].boss].n:NODE[t][0]}</b><span class="dim">${NODE[t][1]}</span></button>`).join('')}
  ${R.step<9?`<button class="node" data-act="grind" ${R.grind>=2?'disabled':''}><b>Bãi luyện · còn ${2-R.grind} lượt</b><span class="dim">Đánh thêm một trận ở tầng này để cày tay nghề và nhặt vật liệu. Không tiến tầng, không hồi máu.</span></button>`:''}
  <div class="rule"></div>
  <div class="row"><button class="btn" data-act="deck">Bộ bài (${R.deck.length})</button><span class="dim">Tượng ${R.art} · Vật liệu ${R.mat}${R.armor?' · Giáp lót '+R.armor:''}</span></div>
@@ -847,17 +876,17 @@ map(){const opts=R.map[R.step];return topBar()+`<div class="scroll col">
 battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.hand.length;
  const W=Math.min(innerWidth,480)-16,ov=n>1?Math.min(4,(W-n*86)/(n-1)):0;
  const st=(o)=>[o.block?`Giáp ${o.block}`:'',o.str?`Lực +${o.str}`:'',o.weak?`Yếu ${o.weak}`:'',o.vuln?`Nứt ${o.vuln}`:''].filter(Boolean).join(' · ');
- const intT=e=>{const[t,v,k]=intent(e);return t==='atk'||t==='leech'?`<span class="int atk">${t==='leech'?'Hút máu':'Đánh'} ${eDmg(e,v)}${k?'×'+k:''}</span>`:`<span class="int">${{heal:'Hồi máu '+v,blk:'Thủ '+v,str:'Tăng lực',weak:'Làm yếu',vuln:'Làm nứt',eclipse:'Nuốt trăng'}[t]}</span>`};
+ const intT=e=>{const[t,v,k]=intent(e);if(B.sky==='fog'&&B.turn%2===0)return'<span class="int">? ? ?</span>';return t==='atk'||t==='leech'?`<span class="int atk">${t==='leech'?'Hút máu':'Đánh'} ${eDmg(e,v)}${k?'×'+k:''}</span>`:`<span class="int">${{heal:'Hồi máu '+v,blk:'Thủ '+v,str:'Tăng lực',weak:'Làm yếu',vuln:'Làm nứt',eclipse:'Nuốt trăng'}[t]}</span>`};
  let detail;if(B.pending)detail='Bức tượng đã thành hình.';
  else if(sd)detail=`<span><b style="font-weight:400">${sd.n}${sel.up?'+':''}</b> <span class="dim">[${TY[sd.t]}]</span> ${sd.d(sd.v[sel.up?1:0])} ${!playable(sel)?'<span class="dim">Chưa dùng được.</span>':sd.tg&&multi?'Chạm kẻ địch để đánh.':'Chạm lần nữa để đánh.'}</span>`;
  else detail=`<span class="dim">${B.busy?'Kẻ địch ra tay…':'Chạm một lá để xem, chạm lần nữa để đánh.'}</span>`;
  return topBar()+`
  <div class="moonbar">${[0,1,2,3].map(p=>`<canvas data-moon="${p}" width="32" height="32" class="${p===B.phase?'on'+(B.phfl?' chg':''):''}"></canvas>`).join('')}
-  <div class="ph"><b>${PH[B.phase].n}</b>${PH[B.phase].d}</div></div>
+  <div class="ph"><b>${PH[B.phase].n}</b>${PH[B.phase].d}</div>${B.sky?`<button class="sky ${B.sky}" data-act="sky">${SKY[B.sky][0]}</button>`:''}</div>
  <div class="foes">${B.enemies.map((e,i)=>`<button class="foe ${e.boss?'boss':''} ${e.hp<=0?(e.fl?'dying':'dead'):''} ${e.fl&&e.hp>0?'hit':''} ${e.act?'lunge':''} ${sd&&sd.tg&&playable(sel)&&e.hp>0?'tgt':''}" data-act="foe" data-i="${i}">
    ${intT(e)}<span class="bob" style="animation-delay:-${(Date.now()+i*370)%1400}ms"><canvas data-spr="${e.id}" width="32" height="32"></canvas></span><span>${e.n}</span>
    <span class="hpb"><i class="ghost" style="width:${100*(e.ph==null?e.hp:e.ph)/e.max}%" data-w="${100*e.hp/e.max}"></i><i style="width:${100*e.hp/e.max}%"></i></span><span class="st">${e.hp}/${e.max}${st(e)?' · '+st(e):''}</span>${sd&&sd.t==='atk'&&sd.tg&&playable(sel)&&e.hp>0?(t=>`<span class="pv">${t>=e.hp?'HẠ GỤC':'−'+t}</span>`)(prev(sel,e)):''}</button>`).join('')}</div>
- <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-spr="s_${s.k}" width="32" height="32"></canvas></button>`:`<span class="slot dim">bệ</span>`}).join('')}
+ <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-spr="s_${s.k}" width="32" height="32"></canvas>${s.q>1?`<b class="sq">${s.q}</b>`:''}</button>`:`<span class="slot dim">bệ</span>`}).join('')}
   <div class="stone">Khối đá ${B.carve}/${B.need}<span class="hpb"><i style="width:${Math.min(100,100*B.carve/B.need)}%"></i></span></div></div>
  <div class="me ${B.pfl?'hit mehit':''}"><canvas class="ava" data-spr="p_${R.cls}" width="32" height="32"></canvas>
   <div class="mest"><div class="l1"><span class="${R.hp<=R.max*.3?'low':''}">Máu ${Math.max(0,R.hp)}/${R.max}</span>${B.block?`<span class="shield ${B.pv&&B.pv.b!==B.block?'chg':''}">Giáp ${B.block}</span>`:'<span class="dim">Không Giáp</span>'}</div>
@@ -923,8 +952,8 @@ function render(){music(scr==='battle'?(B&&B.kind==='boss'?'boss':'battle'):scr=
    if(B.pv&&B.carve>B.pv.c)burst($('.stone .hpb'),4,0,'jade');B.pv={e:B.energy,b:B.block,c:B.carve};B.ph=R.hp;
    requestAnimationFrame(()=>document.querySelectorAll('.ghost').forEach(g=>{g.style.width=g.dataset.w+'%'}));
    B.enemies.forEach(e=>{e.fl=0;e.act=0});B.pfl=0;B.phfl=0;B.hand.forEach(c=>{c.nw=0});
-   if(B.pending)modal(`<h2>${B.pending>1?'Tuyệt tác dưới trăng tròn':'Tượng hoàn thành'}</h2><p class="dim">Chọn hình hài cho bức tượng. Bệ chứa tối đa 3 tượng, tượng mới đẩy tượng cũ nhất đi.</p>
-     ${Object.keys(SK).map(k=>`<button class="node" data-act="mkstatue" data-k="${k}"><b>${SK[k].n}</b><span class="dim">${SK[k].d(B.pending)}</span></button>`).join('')}`)}
+   if(B.pending)modal(`<h2>${B.pending>1?'Tuyệt tác dưới trăng tròn':'Tượng hoàn thành'}</h2><p class="dim">Chọn hình hài. Trùng loại với tượng đang có thì hai tượng ghép lại thành một tượng bậc cao hơn (tối đa bậc 3). Bệ chứa 3 tượng, tượng mới đẩy tượng cũ nhất đi.</p>
+     ${Object.keys(SK).map(k=>{const ex=B.statues.find(x=>x.k===k),lk=(SK[k].lock||0)>M.meta.fame,q=ex?Math.min(3,ex.q+B.pending):B.pending;return`<button class="node" data-act="mkstatue" data-k="${k}" ${lk?'disabled':''}><b>${SK[k].n}${ex&&!lk?' · ghép lên bậc '+q:''}</b><span class="dim">${lk?'Mở khi đạt '+SK[k].lock+' Danh vọng.':SK[k].d(q)}</span></button>`}).join('')}`)}
  paint()}
 
 /* ============ thao tác ============ */
@@ -965,8 +994,9 @@ const A={
   const dd=C[c.id],al=alive();if(dd.tg&&al.length>1){toast('Chạm vào kẻ địch');return}
   play(i,dd.tg?al[0]:null)},
  foe(d){const e=B.enemies[+d.i],c=B.hand[B.sel];if(!c||!e||B.busy||e.hp<=0)return;if(C[c.id].tg&&playable(c))play(B.sel,e)},
- statue(d){const s=B.statues[+d.i];toast(SK[s.k].n+(s.q>1?' (Tuyệt tác)':'')+': '+SK[s.k].d(s.q))},
- mkstatue(d){B.statues.push({k:d.k,q:B.pending});if(B.statues.length>3)B.statues.shift();R.art++;if(B.insp)B.str+=B.insp;if(B.pending>1)ach('opus');if(R.art>=8)ach('art8');if(R.relics.includes('heart'))heal(3);B.pending=0;modal('');sfx('statue');fx('flash','',380);
+ statue(d){const s=B.statues[+d.i];toast(SK[s.k].n+(s.q>1?' bậc '+s.q:'')+': '+SK[s.k].d(s.q))},
+ sky(){toast(SKY[B.sky][0]+': '+SKY[B.sky][1])},quest(d){R.quest={id:R.qo[+d.i],n:0};R.qo=null;M.run=R;save();sfx('coin');render()},
+ mkstatue(d){if((SK[d.k].lock||0)>M.meta.fame)return;const ex=B.statues.find(x=>x.k===d.k);if(ex){ex.q=Math.min(3,ex.q+B.pending);toast('Ghép tượng: '+SK[d.k].n+' lên bậc '+ex.q);if(ex.q>=3)qp('merge')}else{B.statues.push({k:d.k,q:B.pending});if(B.statues.length>3)B.statues.shift()}qp('art');if(B.pending>1)qp('opus');R.art++;if(B.insp)B.str+=B.insp;if(B.pending>1)ach('opus');if(R.art>=8)ach('art8');if(R.relics.includes('heart'))heal(3);B.pending=0;modal('');sfx('statue');fx('flash','',380);
   if(B.carve>=B.need){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}
   if(B.pending){render();return}
   if(checkWin())return;if(B.resume){B.resume=false;enemyPhase()}else render()},
@@ -982,7 +1012,7 @@ const A={
  leave(){next()},
  ev(d){const msg=EV[R.ev].o[+d.i][1]();toast(msg);next()},
  codex(){go('codex')},
- descend(){R.act++;R.step=0;R.grind=0;R.map=genMap();heal(Math.floor(R.max*.3));M.run=R;save();sfx('go');go('map')},
+ descend(){R.act++;R.step=0;R.grind=0;R.map=genMap();newQuests();heal(Math.floor(R.max*.3));M.run=R;save();sfx('go');go('map')},
  gohome(){over(true)},
  skills(){modal('');P={from:scr};go('skills')},
  grind(){if(R.grind>=2)return;R.grind++;sfx('go');startBattle('grind')},
