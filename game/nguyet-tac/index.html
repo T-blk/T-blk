@@ -47,7 +47,7 @@ h2{font:400 30px/1 var(--display);text-wrap:balance}
 
 /* title */
 .title{align-items:center;text-align:center;gap:14px;padding-top:18px}
-.title .moon{width:108px;height:108px}
+.title .moon{width:128px;height:128px}
 .lay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 .lay button{padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;min-height:44px}
 .lay button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
@@ -74,17 +74,17 @@ h2{font:400 30px/1 var(--display);text-wrap:balance}
 
 /* battle */
 .moonbar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:2px solid var(--ink)}
-.moonbar canvas{width:27px;height:27px;opacity:.35}
+.moonbar canvas{width:32px;height:32px;opacity:.35}
 .moonbar canvas.on{opacity:1;outline:2px solid var(--ink);outline-offset:2px}
 .moonbar .ph{flex:1;font-size:18px;line-height:1;min-width:0}
 .moonbar .ph b{font-weight:400;font-size:22px;display:block}
 .foes{flex:1;min-height:120px;display:flex;justify-content:space-evenly;align-items:flex-end;padding:6px 8px}
-.foe{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border:2px solid transparent;background:none;min-width:92px}
+.foe{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border:2px solid transparent;background:none;min-width:104px}
 .foe:active{background:none;color:inherit}
 .foe.tgt{border:2px dashed var(--ink);animation:blink .7s steps(2) infinite}
 .foe.dead{visibility:hidden}
-.foe canvas{width:72px;height:72px}
-.foe.boss canvas{width:108px;height:108px}
+.foe canvas{width:96px;height:96px}
+.foe.boss canvas{width:128px;height:128px}
 .foe .int{font-size:18px;border:2px solid var(--ink);padding:0 6px;background:var(--paper)}
 .foe .int.atk{background:var(--ink);color:var(--paper)}
 .hpb{display:block;width:84px;height:10px;border:2px solid var(--ink);position:relative}
@@ -97,7 +97,7 @@ h2{font:400 30px/1 var(--display);text-wrap:balance}
 .slot{width:46px;height:50px;border:2px dashed var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:.9}
 .slot.full{border:2px solid var(--ink)}
 .slot.q2{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
-.slot canvas{width:30px;height:30px}
+.slot canvas{width:32px;height:32px}
 .stone{flex:1;min-width:0;font-size:18px}
 .stone .hpb{width:100%;height:12px;margin-top:3px}
 .stone .hpb i{background:var(--dither)}
@@ -109,7 +109,7 @@ h2{font:400 30px/1 var(--display);text-wrap:balance}
 .card:active{background:var(--paper);color:var(--ink)}
 .card .hd{display:flex;justify-content:space-between;align-items:center}
 .card .cost{width:22px;height:22px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:20px}
-.card .ico{width:24px;height:24px}
+.card .ico{width:32px;height:32px}
 .card .nm{font-size:18px}
 .card .ds{font-size:15px;color:var(--ink);opacity:.85}
 .card.t-skl{border-style:double;border-width:6px;padding:1px 2px}
@@ -152,7 +152,7 @@ h2{font:400 30px/1 var(--display);text-wrap:balance}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 52px);transform:translateX(-50%);background:var(--ink);color:var(--paper);
   padding:4px 12px;font-size:20px;z-index:60;display:none;max-width:90%;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-height:620px){.hand{height:132px}[data-layout="fan"] .hand .card{height:108px}[data-layout="strip"] .hand .card{height:122px}[data-layout="grid"] .hand{grid-auto-rows:57px}.foe canvas{width:60px;height:60px}.foe.boss canvas{width:84px;height:84px}}
+@media (max-height:620px){.hand{height:132px}[data-layout="fan"] .hand .card{height:108px}[data-layout="strip"] .hand .card{height:122px}[data-layout="grid"] .hand{grid-auto-rows:57px}.foe canvas{width:64px;height:64px}.foe.boss canvas{width:96px;height:96px}}
 </style>
 </head>
 <body>
@@ -248,22 +248,34 @@ const EV=[
 
 /* ============ vẽ pixel ============ */
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const ICO={atk:['......##','.....###','....###.','#..###..','.####...','.###....','#.##....','##..#...'],
- skl:['########','#......#','#.####.#','#.####.#','#.####.#','.#.##.#.','..#..#..','...##...'],
- crv:['.#####..','.#####..','.#####..','...#....','...#....','...#....','...#....','...#....'],
- pow:['...##...','...##...','########','.######.','..####..','.######.','.##..##.','##....##']};
+function ln(x,a,b,c,d){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}
+/* vẽ hình vec-tơ rồi ép về 1-bit: nét pixel sắc ở lưới mịn */
+function thresh(x,n,col){const d=x.getImageData(0,0,n,n).data;x.clearRect(0,0,n,n);x.fillStyle=col;for(let i=0;i<n*n;i++)if(d[i*4+3]>110)x.fillRect(i%n,i/n|0,1,1)}
+const ICO={
+ atk(x){x.lineWidth=2.6;ln(x,13.5,2.5,6,10);x.lineWidth=2;ln(x,3.5,7.5,8.5,12.5);ln(x,5,11,2,14)},
+ skl(x){x.lineWidth=2;x.beginPath();x.moveTo(2.5,2.5);x.lineTo(13.5,2.5);x.lineTo(13.5,8);x.quadraticCurveTo(13.5,12.5,8,14.5);x.quadraticCurveTo(2.5,12.5,2.5,8);x.closePath();x.stroke();ln(x,8,5.5,8,11)},
+ crv(x){x.fillRect(2,2,10,5);x.lineWidth=2;ln(x,7,7,7,15);ln(x,12.5,9,14,15)},
+ pow(x){x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.2:7.5;x.lineTo(8+r*Math.cos(a),8+r*Math.sin(a))}x.closePath();x.fill()}};
 function ink(){return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()}
+const CRATER=[[20,10,4],[12,20,5],[22,22,3],[10,9,2.5]];
 function paint(){const col=ink();
- document.querySelectorAll('canvas[data-ico]').forEach(cv=>{const x=cv.getContext('2d');x.clearRect(0,0,8,8);x.fillStyle=cv.closest('.no')?getComputedStyle(cv.closest('.no')).color:col;
-   ICO[cv.dataset.ico].forEach((r,y)=>[...r].forEach((c,i)=>{if(c==='#')x.fillRect(i,y,1,1)}))});
- document.querySelectorAll('canvas[data-moon]').forEach(cv=>{const x=cv.getContext('2d'),p=+cv.dataset.moon;x.clearRect(0,0,9,9);x.fillStyle=col;
-   for(let y=0;y<9;y++)for(let i=0;i<9;i++){const d=Math.hypot(i-4,y-4);if(d>4.4)continue;
-     if(d>3.3||p===3||(p===2&&i>=4)||(p===1&&i>=6&&d>2.2)||(p===1&&i>=7))x.fillRect(i,y,1,1)}});
- document.querySelectorAll('canvas[data-seed]').forEach(cv=>{const x=cv.getContext('2d'),n=cv.width,h=n/2,r=rng(+cv.dataset.seed);x.clearRect(0,0,n,n);x.fillStyle=col;
-   const g=[];for(let y=0;y<n;y++){g[y]=[];for(let i=0;i<h;i++){const edge=(y===0||y===n-1)?.35:1;g[y][i]=r()<(.18+.62*i/(h-1))*edge}}
-   const ey=Math.floor(n/3),ex=h-2;g[ey][ex]=false;g[ey][h-1]=true;g[ey-1][ex]=true;g[ey+1][ex]=true;g[ey][ex-1]=true;
-   if(cv.dataset.ped)for(let i=0;i<h;i++){g[n-1][i]=true;g[n-2][i]=i>0}
-   for(let y=0;y<n;y++)for(let i=0;i<h;i++)if(g[y][i]){x.fillRect(i,y,1,1);x.fillRect(n-1-i,y,1,1)}})}
+ document.querySelectorAll('canvas[data-ico]').forEach(cv=>{const x=cv.getContext('2d'),no=cv.closest('.no'),c=no?getComputedStyle(no).color:col;
+   x.clearRect(0,0,16,16);x.fillStyle=x.strokeStyle=c;ICO[cv.dataset.ico](x);thresh(x,16,c)});
+ document.querySelectorAll('canvas[data-moon]').forEach(cv=>{const x=cv.getContext('2d'),p=+cv.dataset.moon,n=32,c=15.5,r=15.5;x.clearRect(0,0,n,n);x.fillStyle=col;
+   for(let y=0;y<n;y++)for(let i=0;i<n;i++){const dx=i-c,dy=y-c,d=Math.hypot(dx,dy);if(d>r)continue;
+     const lit=p===3||(p===2&&dx>=0)||(p===1&&dx>Math.sqrt(r*r-dy*dy)*.45),cr=CRATER.some(([a,b,q])=>Math.hypot(i-a,y-b)<q);
+     if(d>r-1.7||(lit&&!(cr&&(i+y)%2))||(!lit&&(i+2*y)%8===0&&y%2===0))x.fillRect(i,y,1,1)}});
+ document.querySelectorAll('canvas[data-seed]').forEach(cv=>{const x=cv.getContext('2d'),n=32,h=16,r=rng(+cv.dataset.seed);x.clearRect(0,0,n,n);x.fillStyle=col;
+   let G=[];for(let y=0;y<n;y++){G[y]=[];const env=Math.sin(Math.PI*(y+2)/(n+3));
+     for(let i=0;i<h;i++)G[y][i]=G[y][n-1-i]=r()<(.14+.62*i/(h-1))*(.45+.75*env)}
+   const at=(y,i)=>y>=0&&y<n&&i>=0&&i<n&&G[y][i];
+   for(let k=0;k<2;k++){const N=[];for(let y=0;y<n;y++){N[y]=[];for(let i=0;i<n;i++){let c=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)c+=at(y+a,i+b)?1:0;N[y][i]=c>=5}}G=N}
+   const ey=11;for(const ex of[h-5,h+3]){for(let a=-2;a<4;a++)for(let b=-2;b<4;b++)G[ey+a][ex+b]=true;G[ey][ex]=G[ey][ex+1]=G[ey+1][ex]=G[ey+1][ex+1]=false}
+   for(let i=h-2;i<h+2;i++)for(let y=ey-2;y<ey+8;y++)G[y][i]=true;
+   if(cv.dataset.ped)for(let y=n-6;y<n;y++)for(let i=(y<n-4?7:4);i<n-(y<n-4?7:4);i++)G[y][i]=true;
+   for(let y=0;y<n;y++)for(let i=0;i<n;i++){if(!G[y][i])continue;
+     const edge=!at(y-1,i)||!at(y+1,i)||!at(y,i-1)||!at(y,i+1),shade=(i-16)+(y-16)>3;
+     if(edge||!shade||(i+y)%2===0)x.fillRect(i,y,1,1)}})}
 
 /* ============ lượt chơi ============ */
 function pool(){return Object.keys(C).filter(i=>!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame)}
@@ -336,7 +348,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 function modal(h){const m=$('#modal');m.innerHTML=h?`<div class="dlg col">${h}</div>`:'';m.classList.toggle('on',!!h);paint()}
 function go(s){scr=s;render()}
 function cardH(c,attr='',extra='',cls=''){const d=C[c.id],v=d.v[c.up?1:0],cost=B&&attr.includes('hand')?costOf(c):(c.up&&d.cu!=null?d.cu:d.c);
- return`<button class="card t-${d.t} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="8" height="8"></canvas></span>
+ return`<button class="card t-${d.t} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="16" height="16"></canvas></span>
  <span class="nm">${d.n}${c.up?'+':''}</span><span class="ds">${d.d(v)}</span>${extra}</button>`}
 function topBar(){return`<div class="bar"><span>Máu ${Math.max(0,R.hp)}/${R.max}</span><span>Vàng ${R.gold}</span><span>Tầng ${Math.min(10,R.step+1)}/10</span><button data-act="menu" aria-label="Trình đơn">≡</button></div>`}
 function layPicker(){const L=[['fan','A · Xòe quạt'],['strip','B · Dải vuốt'],['grid','C · Lưới']];
@@ -344,7 +356,7 @@ function layPicker(){const L=[['fan','A · Xòe quạt'],['strip','B · Dải vu
 
 const V={
 title(){return`<div class="scroll col title">
- <canvas class="moon" data-moon="3" width="9" height="9"></canvas>
+ <canvas class="moon" data-moon="3" width="32" height="32"></canvas>
  <h1>NGUYỆT TẠC</h1>
  <p class="dim">Game thẻ bài của người thợ tạc đá. Đánh thẻ, khắc tượng, canh pha trăng, xuống mười tầng hang.</p>
  <div class="col" style="width:100%">
@@ -353,7 +365,6 @@ title(){return`<div class="scroll col title">
  <div class="row"><button class="btn" style="flex:1" data-act="codex">Sổ thẻ</button><button class="btn" style="flex:1" data-act="help">Cách chơi</button></div>
  </div>
  <div class="rule" style="width:100%"></div>
- <p>Chọn bố cục tay bài</p>${layPicker()}
  <div class="row" style="width:100%"><button class="btn" style="flex:1" data-act="inv">${M.set.inv?'Nền trắng':'Nền đen'}</button><button class="btn" style="flex:1" data-act="sfx">Âm thanh: ${M.set.sfx?'bật':'tắt'}</button></div>
  <p class="dim">Danh vọng ${M.meta.fame} · Thắng ${M.meta.wins}/${M.meta.runs} · Sâu nhất tầng ${M.meta.best}</p></div>`},
 map(){const opts=R.map[R.step];return topBar()+`<div class="scroll col">
@@ -371,12 +382,12 @@ battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.ha
  else if(sd)detail=`<span><b style="font-weight:400">${sd.n}${sel.up?'+':''}</b> <span class="dim">[${TY[sd.t]}]</span> ${sd.d(sd.v[sel.up?1:0])} ${!playable(sel)?'<span class="dim">Chưa dùng được.</span>':sd.tg&&multi?'Chạm kẻ địch để đánh.':'Chạm lần nữa để đánh.'}</span>`;
  else detail=`<span class="dim">${B.busy?'Kẻ địch ra tay…':'Chạm một lá để xem, chạm lần nữa để đánh.'}</span>`;
  return topBar()+`
- <div class="moonbar">${[0,1,2,3].map(p=>`<canvas data-moon="${p}" width="9" height="9" class="${p===B.phase?'on':''}"></canvas>`).join('')}
+ <div class="moonbar">${[0,1,2,3].map(p=>`<canvas data-moon="${p}" width="32" height="32" class="${p===B.phase?'on':''}"></canvas>`).join('')}
   <div class="ph"><b>${PH[B.phase].n}</b>${PH[B.phase].d}</div></div>
  <div class="foes">${B.enemies.map((e,i)=>`<button class="foe ${e.boss?'boss':''} ${e.hp<=0?'dead':''} ${e.fl?'hit':''} ${sd&&sd.tg&&playable(sel)&&e.hp>0?'tgt':''}" data-act="foe" data-i="${i}">
-   ${intT(e)}<canvas data-seed="${e.s}" width="12" height="12"></canvas><span>${e.n}</span>
+   ${intT(e)}<canvas data-seed="${e.s}" width="32" height="32"></canvas><span>${e.n}</span>
    <span class="hpb"><i style="width:${100*e.hp/e.max}%"></i></span><span class="st">${e.hp}/${e.max}${st(e)?' · '+st(e):''}</span></button>`).join('')}</div>
- <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-seed="${{wolf:301,guard:402,muse:503}[s.k]}" data-ped="1" width="8" height="8"></canvas></button>`:`<span class="slot dim">bệ</span>`}).join('')}
+ <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-seed="${{wolf:301,guard:402,muse:503}[s.k]}" data-ped="1" width="32" height="32"></canvas></button>`:`<span class="slot dim">bệ</span>`}).join('')}
   <div class="stone">Khối đá ${B.carve}/${B.need}<span class="hpb"><i style="width:${Math.min(100,100*B.carve/B.need)}%"></i></span></div></div>
  <div class="me ${B.pfl?'hit mehit':''}"><span>Năng lượng <span class="pips">${'■'.repeat(Math.max(0,B.energy))}${'□'.repeat(Math.max(0,3-B.energy))}</span></span><span>${st(B)||'<span class="dim">Không Giáp</span>'}</span></div>
  <div class="detail">${detail}</div>
@@ -403,13 +414,13 @@ codex(){return`<div class="bar"><span>Sổ thẻ · ${M.meta.seen.length}/${Obje
  <p class="dim">Thẻ khóa mở theo Danh vọng (hiện có ${M.meta.fame}).</p><div class="cards">${Object.keys(C).map(id=>{
   const lk=(LOCK[id]||0)>M.meta.fame;return lk?`<button class="card lock" disabled><span class="nm">Khóa</span><span class="ds">Cần ${LOCK[id]} Danh vọng</span></button>`
   :M.meta.seen.includes(id)?cardH({id},'disabled'):`<button class="card lock" disabled><span class="nm">???</span><span class="ds">Chưa gặp</span></button>`}).join('')}</div></div>`},
-over(){return`<div class="scroll col title"><canvas class="moon" data-moon="${P.win?3:0}" width="9" height="9"></canvas>
+over(){return`<div class="scroll col title"><canvas class="moon" data-moon="${P.win?3:0}" width="32" height="32"></canvas>
  <h1>${P.win?'TRĂNG SÁNG LẠI':'GỤC NGÃ'}</h1>
  <p>${P.win?'Nguyệt Thực tan thành bụi đá.':'Bạn dừng chân ở tầng '+(P.step+1)+'.'}</p>
  <p>Tượng đã tạc: ${P.art} · Danh vọng +${P.fame}</p>
  <button class="btn big inv" data-act="new">Đi chuyến nữa</button><button class="btn" data-act="home">Về màn hình chính</button></div>`}
 };
-function render(){document.documentElement.dataset.inv=M.set.inv?'1':'';document.documentElement.dataset.layout=M.set.layout;
+function render(){document.documentElement.dataset.inv=M.set.inv?'1':'';document.documentElement.dataset.layout='fan';
  $('#app').innerHTML=V[scr]();
  if(scr==='battle'){B.enemies.forEach(e=>{e.fl=0});B.pfl=0;
    if(B.pending)modal(`<h2>${B.pending>1?'Tuyệt tác dưới trăng tròn':'Tượng hoàn thành'}</h2><p class="dim">Chọn hình hài cho bức tượng. Bệ chứa tối đa 3 tượng, tượng mới đẩy tượng cũ nhất đi.</p>
@@ -429,7 +440,7 @@ const A={
   <p><b style="font-weight:400">Trạng thái:</b> Nứt là nhận thêm 50% sát thương. Yếu là gây ít hơn 25%. Giáp của bạn mất khi sang lượt mới.</p>
   <button class="btn inv" data-act="close">Đã hiểu</button>`)},
  close(){modal('')},
- menu(){modal(`<h2>Trình đơn</h2>${layPicker()}
+ menu(){modal(`<h2>Trình đơn</h2>
   <div class="row"><button class="btn" style="flex:1" data-act="inv">${M.set.inv?'Nền trắng':'Nền đen'}</button><button class="btn" style="flex:1" data-act="sfx">Âm: ${M.set.sfx?'bật':'tắt'}</button></div>
   <button class="btn" data-act="deck">Bộ bài (${R.deck.length})</button><button class="btn" data-act="help">Cách chơi</button>
   <button class="btn" data-act="quit">Bỏ chuyến đi này</button><button class="btn inv" data-act="close">Chơi tiếp</button>`)},
