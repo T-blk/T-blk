@@ -1,0 +1,11 @@
+{
+  "appId": "com.nguyettac.game",
+  "appName": "Nguyệt Tạc",
+  "webDir": "www",
+  "backgroundColor": "#0a0a0a",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0a0a",
+    "scrollEnabled": false
+  }
+}

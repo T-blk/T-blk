@@ -240,8 +240,11 @@ function tone(f,d,type,vol,t,dest,slide){const o=AC.createOscillator(),g=AC.crea
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.setValueAtTime(vol,t+d*.55);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.02)}
 function noise(d,vol,t,dest,hp){const n=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();n.buffer=NB;f.type='highpass';f.frequency.value=hp||800;
  g.gain.setValueAtTime(vol,t);g.gain.linearRampToValueAtTime(0,t+d);n.connect(f);f.connect(g);g.connect(dest);n.start(t);n.stop(t+d+.02)}
+/* rung phản hồi: chỉ có tác dụng trong app iOS (Capacitor), trên web thì bỏ qua */
+function hap(st){try{const h=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(h&&M.set.sfx)h.impact({style:st||'LIGHT'})}catch(e){}}
 function beep(f,d=.06,type='square'){if(!M.set.sfx||!ac())return;try{tone(f,d,type,.25,AC.currentTime,SG)}catch(e){}}
-function sfx(n,a,b){if(!M.set.sfx||!ac())return;try{const t=AC.currentTime,S=SG,up=(base,st,dur,type,vol,gap)=>st.forEach((x,i)=>tone(base*2**(x/12),dur,type,vol,t+i*gap,S));
+function sfx(n,a,b){if(n==='play'||n==='hit')hap('LIGHT');else if(n==='hurt'||n==='statue')hap('MEDIUM');else if(n==='kill'||n==='lose')hap('HEAVY');
+ if(!M.set.sfx||!ac())return;try{const t=AC.currentTime,S=SG,up=(base,st,dur,type,vol,gap)=>st.forEach((x,i)=>tone(base*2**(x/12),dur,type,vol,t+i*gap,S));
  switch(n){
  case'tick':tone(660,.03,'square',.2,t,S);break;
  case'no':tone(140,.09,'square',.3,t,S);tone(105,.12,'square',.3,t+.08,S);break;
