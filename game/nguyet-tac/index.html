@@ -312,7 +312,7 @@ function enc(kind){const a=R.act;if(kind==='boss')return[BOSS[a%3]];if(kind==='e
 const CLS={
  sculptor:{n:'Thợ tạc',d:'Khối đá đầu tiên mỗi trận chỉ cần 8 điểm. Bộ bài cân bằng giữa đánh, thủ và khắc.',hp:62,deck:['strike','strike','strike','strike','guard','guard','guard','guard','sketch','rough']},
  smith:{n:'Thợ rèn',d:'Vào mỗi trận với +1 Lực. Nhiều đòn đánh và máu dày, nhưng ít lá Khắc.',hp:60,deck:['strike','strike','strike','strike','strike','guard','guard','guard','heavy','sketch']},
- wander:{n:'Lữ khách trăng',d:'Mỗi lượt Trăng tròn: +1 Năng lượng và rút thêm 1 lá. Mang sẵn Gọi trăng và Hít thở.',hp:60,deck:['strike','strike','strike','guard','guard','guard','guard','sketch','call','breath']}};
+ wander:{n:'Lữ khách trăng',d:'Mỗi lượt Trăng tròn: +1 Năng lượng và rút thêm 1 lá. Mang sẵn Gọi trăng và Hít thở.',hp:56,deck:['strike','strike','strike','guard','guard','guard','guard','sketch','call','breath']}};
 const MOD={blood:['Trăng máu','Mọi kẻ địch +1 Lực. Vàng nhặt sau trận gấp đôi.'],soft:['Đá mềm','Khối đá đầu tiên mỗi trận chỉ cần 6 điểm. Máu tối đa giảm 15.'],
  dark:['Đêm không trăng','Trăng không tự tròn. Bạn khởi hành với 1 bùa.'],rush:['Gấp gáp','Mỗi lượt có 4 Năng lượng. Kẻ địch thêm 30% máu.']};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
