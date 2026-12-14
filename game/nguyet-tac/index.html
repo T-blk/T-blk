@@ -224,18 +224,33 @@ const E={
  wolf:{n:'Sói xám',hp:[34,38],s:47,m:[["atk",8],["str",2],["atk",9]]},
  golem:{n:'Golem vỡ',hp:[46,52],s:83,m:[['blk',8],['atk',12],['vuln',2]]},
  knight:{n:'Giáp rỗng',hp:[72,80],s:131,m:[["atk",12],['atk',5,2],['str',2],['blk',10],['atk',14]]},
+ moth:{n:'Ngài đêm',hp:[26,30],s:251,tier:1,m:[['weak',1],['atk',5,2],['atk',9]]},
+ wisp:{n:'Ma trơi',hp:[22,26],s:277,tier:1,m:[['vuln',2],['atk',10],['str',2]]},
+ crab:{n:'Cua đá',hp:[40,46],s:313,tier:1,m:[['blk',10],['atk',10],['atk',6,2]]},
+ shade:{n:'Bóng thợ cũ',hp:[84,92],s:347,tier:1,m:[['atk',8,2],['str',3],['blk',14],['atk',17],['eclipse']]},
+ king:{n:'Tượng Vương',hp:[200,200],s:389,boss:1,tier:1,m:[['blk',15],['atk',14],['atk',7,3],['str',3],['vuln',2],['atk',20]]},
+ maw:{n:'Hố Trăng',hp:[270,270],s:433,boss:1,tier:2,m:[['eclipse'],['atk',17],['atk',6,4],['weak',2],['str',3],['atk',24]]},
  eclipse:{n:'Nguyệt Thực',hp:[150,150],s:211,boss:1,m:[["atk",11],["vuln",2],["atk",6,3],['eclipse'],['str',2],['atk',15]]}};
 const ENC={easy:[['rat'],['bat','bat'],['rat','bat']],hard:[['wolf'],['golem'],['wolf','bat'],['rat','rat','bat']],elite:[['knight']],boss:[['eclipse']]};
+const ENC2={easy:[['moth'],['wisp','bat'],['crab']],hard:[['crab','wisp'],['moth','moth'],['golem','wisp'],['wolf','wolf']]};
+const BOSS=['eclipse','king','maw'],CH=['Hang đá','Mỏ sâu','Lòng núi'];
+const chName=a=>a<3?CH[a]:'Vực thẳm '+(a-2);
+const depth=r=>(r.act||0)*10+Math.min(10,r.step);
+function enc(kind){const a=R.act;if(kind==='boss')return[BOSS[a%3]];if(kind==='elite')return[a%2?'shade':'knight'];const p=a===0?ENC:ENC2;return pick(R.step<4?p.easy:p.hard)}
 const RL={
  chisel:{n:'Đục bạc',d:'Mỗi lần Khắc được thêm 1 điểm.'},
  cloak:{n:'Áo choàng cũ',d:'Vào trận với 6 Giáp.'},
  lantern:{n:'Đèn lồng',d:'Lượt đầu mỗi trận: +1 Năng lượng.'},
  pouch:{n:'Túi đá cuội',d:'+10 máu tối đa.'},
  shard:{n:'Mảnh trăng',d:'Mỗi trận bắt đầu ở Bán nguyệt.'},
- bread:{n:'Bánh lúa mạch',d:'Hồi 5 máu sau mỗi trận.'}};
+ bread:{n:'Bánh lúa mạch',d:'Hồi 5 máu sau mỗi trận.'},
+ whet:{n:'Đá mài',d:'Vào trận với +1 Lực.'},
+ owl:{n:'Cú đá',d:'Lượt đầu mỗi trận rút thêm 2 lá.'},
+ moss:{n:'Rêu trăng',d:'Đầu lượt Trăng tròn: hồi 2 máu.'},
+ mallet:{n:'Vồ gỗ',d:'Khối đá đầu tiên mỗi trận chỉ cần 7 điểm.'}};
 const NODE={battle:['Giao chiến','Một trận thường. Thưởng vàng và thẻ.'],elite:['Tinh anh','Kẻ địch mạnh. Thưởng thêm một bùa.'],
  rest:['Lửa trại','Hồi máu hoặc nâng cấp một lá.'],shop:['Lái buôn','Mua thẻ, bùa hoặc bỏ bớt một lá.'],
- event:['Dị sự','Một lựa chọn bất ngờ.'],boss:['Nguyệt Thực','Trùm cuối hang. Nó có thể nuốt trăng.']};
+ event:['Dị sự','Một lựa chọn bất ngờ.'],boss:['Trùm','Trùm cuối chương. Hạ nó để xuống sâu hơn hoặc trở về.']};
 const EV=[
  {t:'Mạch đá sáng',p:'Một mạch đá trắng lộ ra dưới ánh trăng, mềm như sáp.',o:[
    ['Tạc ngay (mất 6 máu, nhận 1 thẻ Khắc đã nâng cấp)',()=>{R.hp=Math.max(1,R.hp-6);const id=pick(pool().filter(i=>C[i].t==='crv'));gain(id,1);return'Nhận '+C[id].n+'+'}],
@@ -300,7 +315,7 @@ function heal(n){R.hp=Math.min(R.max,R.hp+n)}
 function genMap(){const m=[['battle']],w=['battle','battle','event','shop','rest'];
  for(let i=1;i<8;i++){let a=pick(w),b=pick(w);while(b===a)b=pick(w);if(i===3||i===6)a='elite';if(i<3&&a==='rest')a='battle';m.push([a,b])}
  m.push(['rest','shop']);m.push(['boss']);return m}
-function newRun(){const hp=60+2*lv('end');R={hp,max:hp,gold:40,deck:[],relics:[],step:0,map:genMap(),art:0,mat:0,armor:0,fed:0,grind:0};
+function newRun(){const hp=60+2*lv('end');R={hp,max:hp,gold:40,deck:[],relics:[],step:0,map:genMap(),art:0,mat:0,armor:0,fed:0,grind:0,act:0,bosses:0};
  for(let i=0;i<4;i++){gain('strike');gain('guard')}gain('sketch');gain('sketch');M.meta.runs++;M.run=R;save();go('map')}
 function next(){R.step++;R.grind=0;R.shop=null;R.reward=null;R.ev=null;M.run=R;save();go('map')}
 function enter(t){beep(330);
@@ -309,15 +324,15 @@ function enter(t){beep(330);
  else if(t==='shop'){const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
    R.shop={cards:ids.map(id=>({id,price:35+rnd(25),sold:0})),relic:(()=>{const a=Object.keys(RL).filter(r=>!R.relics.includes(r));return a.length?{id:pick(a),price:85,sold:0}:null})(),rm:0};go('shop')}
  else{R.ev=rnd(EV.length);go('event')}}
-function over(win){const fame=R.step*2+R.art*3+(win?25:0);M.meta.fame+=fame;M.meta.best=Math.max(M.meta.best,R.step+(win?1:0));if(win)M.meta.wins++;
- P={win,fame,step:R.step,art:R.art};M.run=null;B=null;save();go('over')}
+function over(win){const dp=depth(R),fame=dp*2+R.art*3+(win?30*R.bosses:0);M.meta.fame+=fame;M.meta.best=Math.max(M.meta.best,dp);if(win)M.meta.wins++;
+ P={win,fame,depth:dp,art:R.art,bosses:R.bosses};M.run=null;B=null;save();go('over')}
 
 /* ============ trận đấu ============ */
 const alive=()=>B.enemies.filter(e=>e.hp>0);
-function startBattle(kind){const set=kind==='battle'||kind==='grind'?pick(R.step<4?ENC.easy:ENC.hard):pick(ENC[kind]);
- B={kind,enemies:set.map((id,i)=>{const d=E[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1);return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:0,weak:0,vuln:0,k:i%d.m.length}}),
-   draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor,str:R.fed,weak:0,vuln:0,
-   phase:R.relics.includes('shard')?1:3,turn:0,carve:0,need:10,statues:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0};
+function startBattle(kind){const set=enc(kind);
+ B={kind,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc));return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc,weak:0,vuln:0,k:i%d.m.length}}),
+   draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor,str:R.fed+(R.relics.includes('whet')?1:0),weak:0,vuln:0,
+   phase:R.relics.includes('shard')?1:3,turn:0,carve:0,need:R.relics.includes('mallet')?7:10,statues:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0};
  R.fed=0;scr='battle';startTurn()}
 function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
 function eDmg(e,v){let d=v+e.str;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
@@ -332,7 +347,7 @@ function statues(kind){B.statues.filter(s=>s.k===kind).forEach(s=>{
  if(kind==='guard')blk(4*s.q);if(kind==='muse')draw(s.q);
  if(kind==='wolf'){const a=alive();if(a.length)raw(pick(a),4*s.q)}})}
 function startTurn(){B.turn++;B.phase=(B.phase+1)%4;B.block=B.turn===1?B.block:0;B.energy=3+(B.turn===1&&R.relics.includes('lantern')?1:0);
- B.free=B.phase===0;if(B.phase===1)blk(3);statues('guard');draw(B.phase===2?6:5);statues('muse');B.sel=-1;B.busy=false;render()}
+ B.free=B.phase===0;if(B.phase===1)blk(3);if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0));statues('muse');B.sel=-1;B.busy=false;render()}
 function costOf(c){const d=C[c.id];if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
 function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
 function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pending)return;
@@ -343,7 +358,7 @@ function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pe
 function checkWin(){if(alive().length||B.pending)return false;
  if(R.relics.includes('bread'))heal(5);beep(660,.1);beep(880,.15);
  if(B.kind==='grind'){R.mat+=2;R.gold+=6;B=null;M.run=R;save();go('map');toast('Bãi luyện: +2 vật liệu, +6 vàng');return true}
- if(B.kind==='boss'){over(true);return true}
+ if(B.kind==='boss'){R.bosses++;P={boss:B.enemies[0].n,relic:newRelic()};R.step=10;B=null;M.run=R;save();go('descend');return true}
  const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
  R.reward={gold:(B.kind==='elite'?35:14)+rnd(10),cards:ids,relic:B.kind==='elite'?newRelic():null,mat:B.kind==='elite'?2:1};R.gold+=R.reward.gold;R.mat+=R.reward.mat;B=null;go('reward');return true}
 async function endTurn(){if(B.busy||B.pending)return;B.busy=true;B.sel=-1;beep(240);
@@ -366,7 +381,7 @@ function go(s){scr=s;render()}
 function cardH(c,attr='',extra='',cls=''){const d=C[c.id],v=d.v[c.up?1:0],cost=B&&attr.includes('hand')?costOf(c):(c.up&&d.cu!=null?d.cu:d.c);
  return`<button class="card t-${d.t} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="16" height="16"></canvas></span>
  <span class="nm">${d.n}${c.up?'+':''}</span><span class="ds">${d.d(v)}</span>${extra}</button>`}
-function topBar(){return`<div class="bar"><span>Máu ${Math.max(0,R.hp)}/${R.max}</span><span>Vàng ${R.gold}</span><span>Tầng ${Math.min(10,R.step+1)}/10</span><button data-act="menu" aria-label="Trình đơn">≡</button></div>`}
+function topBar(){return`<div class="bar"><span>Máu ${Math.max(0,R.hp)}/${R.max}</span><span>Vàng ${R.gold}</span><span>Tầng ${R.act*10+Math.min(10,R.step+1)}</span><button data-act="menu" aria-label="Trình đơn">≡</button></div>`}
 function layPicker(){const L=[['fan','A · Xòe quạt'],['strip','B · Dải vuốt'],['grid','C · Lưới']];
  return`<div class="lay">${L.map(([k,n])=>`<button data-act="layout" data-k="${k}" aria-pressed="${M.set.layout===k}"><span class="wf ${k}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>`}
 
@@ -376,7 +391,7 @@ title(){return`<div class="scroll col title">
  <h1>NGUYỆT TẠC</h1>
  <p class="dim">Game thẻ bài của người thợ tạc đá. Đánh thẻ, khắc tượng, canh pha trăng, xuống mười tầng hang.</p>
  <div class="col" style="width:100%">
- ${M.run?`<button class="btn big inv" data-act="cont">Tiếp tục · tầng ${M.run.step+1}</button>`:''}
+ ${M.run?`<button class="btn big inv" data-act="cont">Tiếp tục · tầng ${(M.run.act||0)*10+Math.min(10,M.run.step+1)}</button>`:''}
  <button class="btn big ${M.run?'':'inv'}" data-act="new">Chuyến đi mới</button>
  <div class="row"><button class="btn" style="flex:1" data-act="skills">Tay nghề</button><button class="btn" style="flex:1" data-act="codex">Sổ thẻ</button><button class="btn" style="flex:1" data-act="help">Cách chơi</button></div>
  </div>
@@ -385,8 +400,9 @@ title(){return`<div class="scroll col title">
  <p class="dim">Danh vọng ${M.meta.fame} · Thắng ${M.meta.wins}/${M.meta.runs} · Sâu nhất tầng ${M.meta.best}</p></div>`},
 map(){const opts=R.map[R.step];return topBar()+`<div class="scroll col">
  <div class="path">${R.map.map((_,i)=>`<i class="${i<R.step?'done':i===R.step?'now':''} ${i===9?'boss':''}"></i>`).join('')}</div>
- <h2>${R.step===9?'Đáy hang':'Chọn lối đi'}</h2>
- ${opts.map((t,i)=>`<button class="node" data-act="node" data-i="${i}"><b>${NODE[t][0]}</b><span class="dim">${NODE[t][1]}</span></button>`).join('')}
+ <p class="dim" style="text-align:center">Chương ${R.act+1} · ${chName(R.act)}</p>
+ <h2>${R.step===9?'Đáy chương':'Chọn lối đi'}</h2>
+ ${opts.map((t,i)=>`<button class="node" data-act="node" data-i="${i}"><b>${t==='boss'?E[BOSS[R.act%3]].n:NODE[t][0]}</b><span class="dim">${NODE[t][1]}</span></button>`).join('')}
  ${R.step<9?`<button class="node" data-act="grind" ${R.grind>=2?'disabled':''}><b>Bãi luyện · còn ${2-R.grind} lượt</b><span class="dim">Đánh thêm một trận ở tầng này để cày tay nghề và nhặt vật liệu. Không tiến tầng, không hồi máu.</span></button>`:''}
  <div class="rule"></div>
  <div class="row"><button class="btn" data-act="deck">Bộ bài (${R.deck.length})</button><span class="dim">Tượng ${R.art} · Vật liệu ${R.mat}${R.armor?' · Giáp lót '+R.armor:''}</span></div>
@@ -415,6 +431,11 @@ battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.ha
 reward(){const w=R.reward;return topBar()+`<div class="scroll col"><h2>Thắng trận</h2><p>Nhặt được ${w.gold} vàng và ${w.mat||0} vật liệu.${w.relic?` Nhận bùa <b style="font-weight:400">${RL[w.relic].n}</b>: ${RL[w.relic].d}`:''}</p>
  <p class="dim">Chọn một lá thêm vào bộ bài:</p><div class="cards">${w.cards.map((id,i)=>cardH({id},`data-act="take" data-i="${i}"`)).join('')}</div>
  <button class="btn" data-act="skip">Không lấy lá nào</button></div>`},
+descend(){const n=R.act+1;return topBar()+`<div class="scroll col"><h2>${P&&P.boss?'Hạ gục '+P.boss:'Cửa hầm xuống sâu'}</h2>
+ ${P&&P.relic?`<p>Nhận bùa ${RL[P.relic].n}: ${RL[P.relic].d}</p>`:''}
+ <p class="dim">Bạn đã hạ ${R.bosses} trùm. Trở về bây giờ thì nhận thêm ${30*R.bosses} Danh vọng. Gục ngã ở dưới sâu thì mất phần thưởng đó.</p>
+ <button class="node" data-act="descend"><b>Xuống chương ${n+1} · ${chName(n)}</b><span class="dim">Hồi ${Math.floor(R.max*.3)} máu rồi đi tiếp. Kẻ địch ở đó dai hơn và đánh đau hơn.</span></button>
+ <button class="node" data-act="gohome"><b>Trở về với vinh quang</b><span class="dim">Kết thúc chuyến đi, tính là một lần thắng.</span></button></div>`},
 rest(){return topBar()+`<div class="scroll col"><h2>Lửa trại</h2><p class="dim">Tiếng đục đá vọng từ tầng dưới. Bạn có một lúc yên tĩnh.</p>
  <button class="node" data-act="heal"><b>Nghỉ ngơi</b><span class="dim">Hồi ${Math.floor(R.max*.3)} máu.</span></button>
  <button class="node" data-act="smith"><b>Mài đồ nghề</b><span class="dim">Nâng cấp một lá trong bộ bài.</span></button>
@@ -441,7 +462,7 @@ codex(){return`<div class="bar"><span>Sổ thẻ · ${M.meta.seen.length}/${Obje
   :M.meta.seen.includes(id)?cardH({id},'disabled'):`<button class="card lock" disabled><span class="nm">???</span><span class="ds">Chưa gặp</span></button>`}).join('')}</div></div>`},
 over(){return`<div class="scroll col title"><canvas class="moon" data-moon="${P.win?3:0}" width="32" height="32"></canvas>
  <h1>${P.win?'TRĂNG SÁNG LẠI':'GỤC NGÃ'}</h1>
- <p>${P.win?'Nguyệt Thực tan thành bụi đá.':'Bạn dừng chân ở tầng '+(P.step+1)+'.'}</p>
+ <p>${P.win?'Bạn trở về từ tầng '+P.depth+' sau khi hạ '+P.bosses+' trùm.':'Bạn dừng chân ở tầng '+(P.depth+1)+'.'}</p>
  <p>Tượng đã tạc: ${P.art} · Danh vọng +${P.fame}</p>
  <button class="btn big inv" data-act="new">Đi chuyến nữa</button><button class="btn" data-act="home">Về màn hình chính</button></div>`}
 };
@@ -454,7 +475,7 @@ function render(){document.documentElement.dataset.inv=M.set.inv?'1':'';document
 
 /* ============ thao tác ============ */
 const A={
- new(){modal('');newRun()},cont(){R=M.run=Object.assign({mat:0,armor:0,fed:0,grind:0},M.run);go('map')},home(){modal('');go('title')},
+ new(){modal('');newRun()},cont(){R=M.run=Object.assign({mat:0,armor:0,fed:0,grind:0,act:0,bosses:0},M.run);P=null;go(R.step>=10?'descend':'map')},home(){modal('');go('title')},
  layout(d){M.set.layout=d.k;save();beep(440);modal('');render()},
  inv(){M.set.inv=M.set.inv?0:1;save();modal('');render()},
  sfx(){M.set.sfx=M.set.sfx?0:1;save();beep(440);if(!$('#modal.on'))render();else A.menu()},
@@ -464,6 +485,7 @@ const A={
   <p><b style="font-weight:400">Pha trăng:</b> trăng đổi pha mỗi lượt theo vòng Trăng non, Trăng khuyết, Bán nguyệt, Trăng tròn. Mỗi pha cho một lợi thế. Tượng hoàn thành lúc Trăng tròn là Tuyệt tác, hiệu lực gấp đôi.</p>
   <p><b style="font-weight:400">Trạng thái:</b> Nứt là nhận thêm 50% sát thương. Yếu là gây ít hơn 25%. Giáp của bạn mất khi sang lượt mới.</p>
   <p><b style="font-weight:400">Tay nghề:</b> đánh, thủ, khắc, chịu đòn, rèn, nấu, may đều tăng cấp theo số lần bạn làm và giữ lại qua mọi chuyến. Bãi luyện trên bản đồ cho đánh thêm trận để cày. Vật liệu nhặt được dùng ở Xưởng nghề cạnh lửa trại.</p>
+  <p><b style="font-weight:400">Tầng sâu:</b> mỗi chương có 10 tầng và một trùm. Hạ trùm xong bạn chọn xuống chương kế hoặc trở về lĩnh thưởng. Càng sâu kẻ địch càng dai và mạnh, không có đáy.</p>
   <button class="btn inv" data-act="close">Đã hiểu</button>`)},
  close(){modal('')},
  menu(){modal(`<h2>Trình đơn</h2>
@@ -501,6 +523,8 @@ const A={
  leave(){next()},
  ev(d){const msg=EV[R.ev].o[+d.i][1]();toast(msg);next()},
  codex(){go('codex')},
+ descend(){R.act++;R.step=0;R.grind=0;R.map=genMap();heal(Math.floor(R.max*.3));M.run=R;save();beep(196,.2);go('map')},
+ gohome(){over(true)},
  skills(){modal('');P={from:scr};go('skills')},
  grind(){if(R.grind>=2)return;R.grind++;beep(330);startBattle('grind')},
  craft(d){if(R.mat<2)return;R.mat-=2;let m;
