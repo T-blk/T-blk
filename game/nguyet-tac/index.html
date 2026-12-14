@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nguyệt Tạc">
+<title>Nguyệt Tạc</title>
+<meta name="claude:search" content="Nguyệt Tạc là game thẻ bài roguelike đen trắng phong cách pixel, chơi bằng một tay trên điện thoại. Người chơi là thợ tạc đá: đánh thẻ, khắc tượng trợ chiến và tận dụng bốn pha trăng để leo mười tầng hang. Có ba kiểu bố cục tay bài để chọn, cửa hàng, sự kiện, bùa và sổ thẻ. Thể loại deckbuilder, card battler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one phone column, fixed regions top-to-bottom; 1-bit pixel world, grey only by dither */
+  --paper:#0a0a0a; --ink:#f2f2ec; --dim:#93938c;
+  --display:'VT323',ui-monospace,Menlo,Consolas,monospace;
+  --body:'VT323',ui-monospace,Menlo,Consolas,monospace;
+  --dither:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 0/4px 4px;
+  color-scheme:dark;
+}
+:root[data-inv="1"]{--paper:#f2f2ec;--ink:#0a0a0a;--dim:#5e5e59;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink);font:20px/1.05 var(--body);
+  overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
+  -webkit-text-size-adjust:100%}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+button{font:inherit;color:inherit;background:var(--paper);border:2px solid var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+button:active{background:var(--ink);color:var(--paper)}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.btn{min-height:44px;padding:6px 14px;font-size:22px;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{box-shadow:none;transform:translate(3px,3px)}
+.btn[disabled]{color:var(--dim);border-style:dashed;box-shadow:none;pointer-events:none}
+.btn.big{font-size:28px;min-height:54px}
+.btn.inv{background:var(--ink);color:var(--paper)}
+.row{display:flex;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.dim{color:var(--dim)}
+h1{font:400 64px/0.9 var(--display);letter-spacing:2px;text-wrap:balance}
+h2{font:400 30px/1 var(--display);text-wrap:balance}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-bottom:2px solid var(--ink);font-size:20px;min-height:40px}
+.bar button{min-width:44px;min-height:32px;font-size:20px}
+.rule{height:4px;background:var(--dither);margin:6px 0}
+
+/* title */
+.title{align-items:center;text-align:center;gap:14px;padding-top:18px}
+.title .moon{width:108px;height:108px}
+.lay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.lay button{padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;min-height:44px}
+.lay button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.wf{width:46px;height:62px;border:2px solid currentColor;position:relative}
+.wf i{position:absolute;border:2px solid currentColor;background:transparent}
+.wf.fan i{bottom:3px;width:12px;height:18px}
+.wf.fan i:nth-child(1){left:6px;transform:rotate(-14deg)}.wf.fan i:nth-child(2){left:15px;bottom:5px}.wf.fan i:nth-child(3){left:24px;transform:rotate(14deg)}
+.wf.strip i{bottom:3px;width:20px;height:28px}
+.wf.strip i:nth-child(1){left:-8px}.wf.strip i:nth-child(2){left:11px}.wf.strip i:nth-child(3){left:30px}
+.wf.grid i{width:10px;height:10px}
+.wf.grid i:nth-child(1){left:3px;bottom:16px}.wf.grid i:nth-child(2){left:16px;bottom:16px}.wf.grid i:nth-child(3){left:29px;bottom:16px}
+.wf.grid::after{content:"";position:absolute;left:3px;bottom:3px;width:36px;height:10px;border:2px solid currentColor}
+.wf{overflow:hidden}
+
+/* map */
+.path{display:flex;gap:4px;align-items:center;justify-content:center;margin:4px 0 10px}
+.path i{width:14px;height:14px;border:2px solid var(--ink)}
+.path i.done{background:var(--ink)}.path i.now{background:var(--dither)}.path i.boss{width:22px;height:22px}
+.node{width:100%;text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:4px;box-shadow:4px 4px 0 var(--ink);min-height:74px}
+.node b{font-weight:400;font-size:28px}
+.node:active{box-shadow:none;transform:translate(4px,4px)}
+.relics{display:flex;flex-wrap:wrap;gap:6px}
+.relic{border:2px solid var(--ink);padding:2px 8px;font-size:18px}
+
+/* battle */
+.moonbar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:2px solid var(--ink)}
+.moonbar canvas{width:27px;height:27px;opacity:.35}
+.moonbar canvas.on{opacity:1;outline:2px solid var(--ink);outline-offset:2px}
+.moonbar .ph{flex:1;font-size:18px;line-height:1;min-width:0}
+.moonbar .ph b{font-weight:400;font-size:22px;display:block}
+.foes{flex:1;min-height:120px;display:flex;justify-content:space-evenly;align-items:flex-end;padding:6px 8px}
+.foe{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border:2px solid transparent;background:none;min-width:92px}
+.foe:active{background:none;color:inherit}
+.foe.tgt{border:2px dashed var(--ink);animation:blink .7s steps(2) infinite}
+.foe.dead{visibility:hidden}
+.foe canvas{width:72px;height:72px}
+.foe.boss canvas{width:108px;height:108px}
+.foe .int{font-size:18px;border:2px solid var(--ink);padding:0 6px;background:var(--paper)}
+.foe .int.atk{background:var(--ink);color:var(--paper)}
+.hpb{display:block;width:84px;height:10px;border:2px solid var(--ink);position:relative}
+.hpb i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.st{font-size:17px;min-height:17px}
+.hit canvas,.hit.mehit{animation:shake .25s steps(4)}
+@keyframes shake{25%{transform:translate(-4px,0)}50%{transform:translate(4px,2px)}75%{transform:translate(-2px,-2px)}}
+@keyframes blink{50%{border-color:transparent}}
+.bench{display:flex;align-items:center;gap:8px;padding:4px 12px;border-top:2px solid var(--ink)}
+.slot{width:46px;height:50px;border:2px dashed var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:.9}
+.slot.full{border:2px solid var(--ink)}
+.slot.q2{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.slot canvas{width:30px;height:30px}
+.stone{flex:1;min-width:0;font-size:18px}
+.stone .hpb{width:100%;height:12px;margin-top:3px}
+.stone .hpb i{background:var(--dither)}
+.me{display:flex;justify-content:space-between;gap:8px;padding:4px 12px;font-size:21px;border-top:2px solid var(--ink)}
+.pips{letter-spacing:2px}
+.detail{min-height:46px;padding:4px 12px;font-size:19px;line-height:1;display:flex;align-items:center;border-top:2px solid var(--ink);background:var(--paper)}
+.hand{height:150px;position:relative}
+.card{position:relative;text-align:left;padding:4px 5px;display:flex;flex-direction:column;gap:2px;overflow:hidden;line-height:.95;background:var(--paper)}
+.card:active{background:var(--paper);color:var(--ink)}
+.card .hd{display:flex;justify-content:space-between;align-items:center}
+.card .cost{width:22px;height:22px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:20px}
+.card .ico{width:24px;height:24px}
+.card .nm{font-size:18px}
+.card .ds{font-size:15px;color:var(--ink);opacity:.85}
+.card.t-skl{border-style:double;border-width:6px;padding:1px 2px}
+.card.t-crv{border-style:dashed}
+.card.t-pow .hd{background:var(--dither)}
+.card:disabled{color:var(--ink);opacity:1;-webkit-text-fill-color:currentColor}
+.card.no{color:var(--dim);border-color:var(--dim)}
+.card.no .cost{background:var(--dim)}
+.card.sel{outline:2px solid var(--ink);outline-offset:2px;z-index:20}
+/* bố cục A: xòe quạt */
+[data-layout="fan"] .hand{display:flex;justify-content:center;align-items:flex-end;padding:0 8px 6px}
+[data-layout="fan"] .hand .card{flex:0 0 86px;height:120px;margin-left:var(--ov,0);transform:rotate(var(--r)) translateY(var(--y));transform-origin:50% 100%;transition:transform .12s steps(3)}
+[data-layout="fan"] .hand .card:first-child{margin-left:0}
+[data-layout="fan"] .hand .card.sel{transform:translateY(-22px)}
+/* bố cục B: dải vuốt */
+[data-layout="strip"] .hand{display:flex;gap:8px;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px;-webkit-overflow-scrolling:touch}
+[data-layout="strip"] .hand .card{flex:0 0 122px;height:138px;scroll-snap-align:center}
+[data-layout="strip"] .hand .card .nm{font-size:21px}
+[data-layout="strip"] .hand .card .ds{font-size:17px}
+[data-layout="strip"] .hand .card.sel{transform:translateY(-3px)}
+/* bố cục C: lưới chiến thuật */
+[data-layout="grid"] .hand{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:66px;gap:6px;padding:6px 8px;align-content:end}
+[data-layout="grid"] .hand .card .ds{display:none}
+[data-layout="grid"] .hand .card .nm{font-size:15px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px 8px;border-top:2px solid var(--ink);font-size:18px}
+.foot .btn{flex:1;max-width:220px}
+
+/* lists of cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cards .card{height:128px;width:100%}
+.cards .card .price{position:absolute;right:0;bottom:0;background:var(--ink);color:var(--paper);padding:0 5px;font-size:18px}
+.cards .card.lock{border-style:dotted;color:var(--dim)}
+
+/* modal + toast */
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
+  background:repeating-conic-gradient(var(--paper) 0 25%,transparent 0 50%) 0 0/4px 4px}
+#modal.on{display:flex}
+.dlg{background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px;width:100%;max-width:400px;max-height:86%;overflow-y:auto}
+.dlg p{font-size:19px;line-height:1.1}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 52px);transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:4px 12px;font-size:20px;z-index:60;display:none;max-width:90%;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:620px){.hand{height:132px}[data-layout="fan"] .hand .card{height:108px}[data-layout="strip"] .hand .card{height:122px}[data-layout="grid"] .hand{grid-auto-rows:57px}.foe canvas{width:60px;height:60px}.foe.boss canvas{width:84px;height:84px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* ============ tiện ích ============ */
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const KEY='nguyettac.v1';
+function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  return{meta:Object.assign({runs:0,wins:0,best:0,fame:0,seen:[]},d.meta),set:Object.assign({layout:'fan',inv:0,sfx:1},d.set),run:d.run||null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}}
+let M=load(),R=null,B=null,scr='title',P=null;
+
+/* ============ âm thanh ============ */
+let AC=null;
+function beep(f,d=.06,type='square'){if(!M.set.sfx)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=.04;
+  g.gain.setValueAtTime(.04,AC.currentTime+d*.7);g.gain.linearRampToValueAtTime(0,AC.currentTime+d);
+  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ============ dữ liệu ============ */
+const PH=[
+ {n:'Trăng non',d:'Lá Kỹ năng đầu tiên trong lượt giá 0.'},
+ {n:'Trăng khuyết',d:'Đầu lượt nhận 3 Giáp.'},
+ {n:'Bán nguyệt',d:'Đầu lượt rút thêm 1 lá.'},
+ {n:'Trăng tròn',d:'Đòn đánh +50%. Điểm Khắc nhân đôi. Tượng xong lúc này là Tuyệt tác.'}];
+const TY={atk:'Đòn đánh',skl:'Kỹ năng',crv:'Khắc',pow:'Tinh thông'};
+const C={
+ strike:{n:'Nhát đục',t:'atk',c:1,tg:1,v:[6,9],d:v=>`Gây ${v} sát thương.`,p:(v,e)=>hit(e,v)},
+ guard:{n:'Che chắn',t:'skl',c:1,v:[5,8],d:v=>`Nhận ${v} Giáp.`,p:v=>blk(v)},
+ sketch:{n:'Phác thảo',t:'crv',c:1,v:[3,5],d:v=>`Khắc ${v}.`,p:v=>carve(v)},
+ heavy:{n:'Búa tạ',t:'atk',c:2,tg:1,v:[14,19],d:v=>`Gây ${v} sát thương.`,p:(v,e)=>hit(e,v)},
+ hone:{n:'Mài lưỡi',t:'atk',c:1,tg:1,v:[7,9],d:v=>`Gây ${v} sát thương và 2 Nứt.`,p:(v,e)=>{hit(e,v);e.vuln+=2}},
+ dust:{n:'Bụi đá',t:'atk',c:1,v:[4,6],d:v=>`Gây ${v} sát thương lên mọi kẻ địch.`,p:v=>alive().forEach(e=>hit(e,v))},
+ twin:{n:'Đòn kép',t:'atk',c:1,tg:1,v:[4,6],d:v=>`Gây ${v} sát thương 2 lần.`,p:(v,e)=>{hit(e,v);hit(e,v)}},
+ drain:{n:'Hút tinh hoa',t:'atk',c:1,tg:1,v:[6,9],d:v=>`Gây ${v} sát thương. Hồi 3 máu.`,p:(v,e)=>{hit(e,v);heal(3)}},
+ smash:{n:'Đập tượng',t:'atk',c:1,v:[18,24],d:v=>`Phá tượng cũ nhất: gây ${v} sát thương lên mọi kẻ địch.`,can:()=>B.statues.length>0,p:v=>{B.statues.shift();alive().forEach(e=>hit(e,v))}},
+ stance:{n:'Thế thủ',t:'skl',c:2,v:[12,16],d:v=>`Nhận ${v} Giáp.`,p:v=>blk(v)},
+ breath:{n:'Hít thở',t:'skl',c:0,v:[2,3],d:v=>`Rút ${v} lá.`,p:v=>draw(v)},
+ crack:{n:'Vết nứt',t:'skl',c:0,tg:1,v:[1,2],d:v=>`Gây ${v} Nứt. Rút 1 lá.`,p:(v,e)=>{e.vuln+=v;draw(1)}},
+ dull:{n:'Làm cùn',t:'skl',c:1,tg:1,v:[4,7],d:v=>`Gây 2 Yếu. Nhận ${v} Giáp.`,p:(v,e)=>{e.weak+=2;blk(v)}},
+ wall:{n:'Tường đá',t:'skl',c:1,v:[6,9],d:v=>`Nhận ${v} Giáp, thêm 3 cho mỗi tượng.`,p:v=>blk(v+3*B.statues.length)},
+ call:{n:'Gọi trăng',t:'skl',c:1,cu:0,x:1,v:[0,0],d:()=>`Trăng sang pha kế tiếp. Tiêu hao.`,p:()=>{B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}},
+ soul:{n:'Thổi hồn',t:'skl',c:1,v:[1,2],d:v=>`Kích hoạt mọi tượng ${v} lần.`,p:v=>{for(let i=0;i<v;i++){statues('guard');statues('muse');statues('wolf')}}},
+ rough:{n:'Tạc thô',t:'crv',c:1,v:[5,7],d:v=>`Khắc ${v}.`,p:v=>carve(v)},
+ fine:{n:'Tỉ mỉ',t:'crv',c:2,v:[6,9],d:v=>`Khắc ${v}. Nhận ${v} Giáp.`,p:v=>{carve(v);blk(v)}},
+ moonlit:{n:'Nương trăng',t:'crv',c:1,v:[3,5],d:v=>`Khắc ${v}. Nếu Trăng tròn: +1 Năng lượng.`,p:v=>{if(B.phase===3)B.energy++;carve(v)}},
+ opus:{n:'Dồn tâm',t:'crv',c:3,x:1,v:[12,16],d:v=>`Khắc ${v}. Tiêu hao.`,p:v=>carve(v)},
+ frenzy:{n:'Cuồng nguyệt',t:'pow',c:1,v:[2,3],d:v=>`+${v} Sức mạnh đến hết trận.`,p:v=>{B.str+=v}},
+ patience:{n:'Kiên nhẫn',t:'pow',c:1,v:[2,3],d:v=>`Cuối mỗi lượt: Khắc ${v}.`,p:v=>{B.patience+=v}}
+};
+const STARTER=['strike','guard','sketch'];
+const LOCK={soul:15,call:30,opus:50};
+const SK={
+ wolf:{n:'Sói đá',d:q=>`Cuối lượt: gây ${4*q} sát thương lên một kẻ địch.`},
+ guard:{n:'Hộ vệ',d:q=>`Đầu lượt: nhận ${4*q} Giáp.`},
+ muse:{n:'Nàng thơ',d:q=>`Đầu lượt: rút thêm ${q} lá.`}};
+const E={
+ rat:{n:'Chuột mỏ',hp:[16,20],s:11,m:[['atk',5],['atk',6],['blk',5]]},
+ bat:{n:'Dơi hang',hp:[12,15],s:29,m:[['atk',3,2],['weak',1],['atk',4]]},
+ wolf:{n:'Sói xám',hp:[34,38],s:47,m:[["atk",8],["str",2],["atk",9]]},
+ golem:{n:'Golem vỡ',hp:[46,52],s:83,m:[['blk',8],['atk',12],['vuln',2]]},
+ knight:{n:'Giáp rỗng',hp:[72,80],s:131,m:[["atk",12],['atk',5,2],['str',2],['blk',10],['atk',14]]},
+ eclipse:{n:'Nguyệt Thực',hp:[150,150],s:211,boss:1,m:[["atk",11],["vuln",2],["atk",6,3],['eclipse'],['str',2],['atk',15]]}};
+const ENC={easy:[['rat'],['bat','bat'],['rat','bat']],hard:[['wolf'],['golem'],['wolf','bat'],['rat','rat','bat']],elite:[['knight']],boss:[['eclipse']]};
+const RL={
+ chisel:{n:'Đục bạc',d:'Mỗi lần Khắc được thêm 1 điểm.'},
+ cloak:{n:'Áo choàng cũ',d:'Vào trận với 6 Giáp.'},
+ lantern:{n:'Đèn lồng',d:'Lượt đầu mỗi trận: +1 Năng lượng.'},
+ pouch:{n:'Túi đá cuội',d:'+10 máu tối đa.'},
+ shard:{n:'Mảnh trăng',d:'Mỗi trận bắt đầu ở Bán nguyệt.'},
+ bread:{n:'Bánh lúa mạch',d:'Hồi 5 máu sau mỗi trận.'}};
+const NODE={battle:['Giao chiến','Một trận thường. Thưởng vàng và thẻ.'],elite:['Tinh anh','Kẻ địch mạnh. Thưởng thêm một bùa.'],
+ rest:['Lửa trại','Hồi máu hoặc nâng cấp một lá.'],shop:['Lái buôn','Mua thẻ, bùa hoặc bỏ bớt một lá.'],
+ event:['Dị sự','Một lựa chọn bất ngờ.'],boss:['Nguyệt Thực','Trùm cuối hang. Nó có thể nuốt trăng.']};
+const EV=[
+ {t:'Mạch đá sáng',p:'Một mạch đá trắng lộ ra dưới ánh trăng, mềm như sáp.',o:[
+   ['Tạc ngay (mất 6 máu, nhận 1 thẻ Khắc đã nâng cấp)',()=>{R.hp=Math.max(1,R.hp-6);const id=pick(pool().filter(i=>C[i].t==='crv'));gain(id,1);return'Nhận '+C[id].n+'+'}],
+   ['Nhặt vụn đá đem bán (+20 vàng)',()=>{R.gold+=20;return'+20 vàng'}]]},
+ {t:'Bệ tượng cổ',p:'Một bệ đá trống. Trên bệ có vết khắc của người thợ đi trước.',o:[
+   ['Ngồi nghỉ bên bệ (hồi 12 máu)',()=>{heal(12);return'Hồi 12 máu'}],
+   ['Cạy lấy vật gắn trên bệ (mất 8 máu, nhận 1 bùa)',()=>{R.hp=Math.max(1,R.hp-8);const r=newRelic();return r?'Nhận '+RL[r].n:'Bệ trống rỗng'}]]},
+ {t:'Người mài dao',p:'Một ông lão ngồi mài dao bên suối, không ngẩng lên.',o:[
+   ['Nhờ mài đồ nghề (nâng cấp 1 lá ngẫu nhiên)',()=>{const c=pick(R.deck.filter(c=>!c.up));if(!c)return'Không còn gì để mài';c.up=1;return C[c.id].n+' được nâng cấp'}],
+   ['Tặng ông bữa ăn (mất 15 vàng, +6 máu tối đa)',()=>{if(R.gold<15)return'Bạn không đủ vàng';R.gold-=15;R.max+=6;R.hp+=6;return'+6 máu tối đa'}]]}];
+
+/* ============ vẽ pixel ============ */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ICO={atk:['......##','.....###','....###.','#..###..','.####...','.###....','#.##....','##..#...'],
+ skl:['########','#......#','#.####.#','#.####.#','#.####.#','.#.##.#.','..#..#..','...##...'],
+ crv:['.#####..','.#####..','.#####..','...#....','...#....','...#....','...#....','...#....'],
+ pow:['...##...','...##...','########','.######.','..####..','.######.','.##..##.','##....##']};
+function ink(){return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()}
+function paint(){const col=ink();
+ document.querySelectorAll('canvas[data-ico]').forEach(cv=>{const x=cv.getContext('2d');x.clearRect(0,0,8,8);x.fillStyle=cv.closest('.no')?getComputedStyle(cv.closest('.no')).color:col;
+   ICO[cv.dataset.ico].forEach((r,y)=>[...r].forEach((c,i)=>{if(c==='#')x.fillRect(i,y,1,1)}))});
+ document.querySelectorAll('canvas[data-moon]').forEach(cv=>{const x=cv.getContext('2d'),p=+cv.dataset.moon;x.clearRect(0,0,9,9);x.fillStyle=col;
+   for(let y=0;y<9;y++)for(let i=0;i<9;i++){const d=Math.hypot(i-4,y-4);if(d>4.4)continue;
+     if(d>3.3||p===3||(p===2&&i>=4)||(p===1&&i>=6&&d>2.2)||(p===1&&i>=7))x.fillRect(i,y,1,1)}});
+ document.querySelectorAll('canvas[data-seed]').forEach(cv=>{const x=cv.getContext('2d'),n=cv.width,h=n/2,r=rng(+cv.dataset.seed);x.clearRect(0,0,n,n);x.fillStyle=col;
+   const g=[];for(let y=0;y<n;y++){g[y]=[];for(let i=0;i<h;i++){const edge=(y===0||y===n-1)?.35:1;g[y][i]=r()<(.18+.62*i/(h-1))*edge}}
+   const ey=Math.floor(n/3),ex=h-2;g[ey][ex]=false;g[ey][h-1]=true;g[ey-1][ex]=true;g[ey+1][ex]=true;g[ey][ex-1]=true;
+   if(cv.dataset.ped)for(let i=0;i<h;i++){g[n-1][i]=true;g[n-2][i]=i>0}
+   for(let y=0;y<n;y++)for(let i=0;i<h;i++)if(g[y][i]){x.fillRect(i,y,1,1);x.fillRect(n-1-i,y,1,1)}})}
+
+/* ============ lượt chơi ============ */
+function pool(){return Object.keys(C).filter(i=>!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame)}
+function seen(id){if(!M.meta.seen.includes(id))M.meta.seen.push(id)}
+function gain(id,up){R.deck.push({id,up:up?1:0});seen(id)}
+function newRelic(){const a=Object.keys(RL).filter(r=>!R.relics.includes(r));if(!a.length)return null;const r=pick(a);R.relics.push(r);if(r==='pouch'){R.max+=10;R.hp+=10}return r}
+function heal(n){R.hp=Math.min(R.max,R.hp+n)}
+function genMap(){const m=[['battle']],w=['battle','battle','event','shop','rest'];
+ for(let i=1;i<8;i++){let a=pick(w),b=pick(w);while(b===a)b=pick(w);if(i===3||i===6)a='elite';if(i<3&&a==='rest')a='battle';m.push([a,b])}
+ m.push(['rest','shop']);m.push(['boss']);return m}
+function newRun(){R={hp:60,max:60,gold:40,deck:[],relics:[],step:0,map:genMap(),art:0};
+ for(let i=0;i<4;i++){gain('strike');gain('guard')}gain('sketch');gain('sketch');M.meta.runs++;M.run=R;save();go('map')}
+function next(){R.step++;R.shop=null;R.reward=null;R.ev=null;M.run=R;save();go('map')}
+function enter(t){beep(330);
+ if(t==='battle'||t==='elite'||t==='boss')startBattle(t);
+ else if(t==='rest')go('rest');
+ else if(t==='shop'){const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
+   R.shop={cards:ids.map(id=>({id,price:35+rnd(25),sold:0})),relic:(()=>{const a=Object.keys(RL).filter(r=>!R.relics.includes(r));return a.length?{id:pick(a),price:85,sold:0}:null})(),rm:0};go('shop')}
+ else{R.ev=rnd(EV.length);go('event')}}
+function over(win){const fame=R.step*2+R.art*3+(win?25:0);M.meta.fame+=fame;M.meta.best=Math.max(M.meta.best,R.step+(win?1:0));if(win)M.meta.wins++;
+ P={win,fame,step:R.step,art:R.art};M.run=null;B=null;save();go('over')}
+
+/* ============ trận đấu ============ */
+const alive=()=>B.enemies.filter(e=>e.hp>0);
+function startBattle(kind){const set=kind==='battle'?pick(R.step<4?ENC.easy:ENC.hard):pick(ENC[kind]);
+ B={kind,enemies:set.map((id,i)=>{const d=E[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1);return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:0,weak:0,vuln:0,k:i%d.m.length}}),
+   draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))),hand:[],disc:[],energy:3,block:R.relics.includes('cloak')?6:0,str:0,weak:0,vuln:0,
+   phase:R.relics.includes('shard')?1:3,turn:0,carve:0,need:10,statues:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0};
+ scr='battle';startTurn()}
+function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
+function eDmg(e,v){let d=v+e.str;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function pDmg(e,v){let d=v+B.str;if(B.weak)d*=.75;if(B.phase===3)d*=1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function raw(e,d){const a=Math.min(e.block,d);e.block-=a;e.hp=Math.max(0,e.hp-(d-a));e.fl=1}
+function hit(e,v){if(!e||e.hp<=0)return;raw(e,pDmg(e,v));beep(160,.05,'sawtooth')}
+function blk(v){B.block+=v}
+function draw(n){for(let i=0;i<n;i++){if(B.hand.length>=10)return;if(!B.draw.length){if(!B.disc.length)return;B.draw=shuffle(B.disc);B.disc=[]}B.hand.push(B.draw.pop())}}
+function carve(n){n+=R.relics.includes('chisel')?1:0;if(B.phase===3)n*=2;B.carve+=n;beep(520,.04);
+ if(B.carve>=B.need&&!B.pending){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}}
+function statues(kind){B.statues.filter(s=>s.k===kind).forEach(s=>{
+ if(kind==='guard')blk(4*s.q);if(kind==='muse')draw(s.q);
+ if(kind==='wolf'){const a=alive();if(a.length)raw(pick(a),4*s.q)}})}
+function startTurn(){B.turn++;B.phase=(B.phase+1)%4;B.block=B.turn===1?B.block:0;B.energy=3+(B.turn===1&&R.relics.includes('lantern')?1:0);
+ B.free=B.phase===0;if(B.phase===1)blk(3);statues('guard');draw(B.phase===2?6:5);statues('muse');B.sel=-1;B.busy=false;render()}
+function costOf(c){const d=C[c.id];if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
+function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
+function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pending)return;
+ const cost=costOf(c);if(d.t==='skl'&&B.free)B.free=false;B.energy-=cost;B.hand.splice(i,1);B.sel=-1;
+ d.p(d.v[c.up?1:0],e,c);if(d.t!=='pow'&&!d.x)B.disc.push(c);
+ if(!checkWin())render()}
+function checkWin(){if(alive().length||B.pending)return false;
+ if(R.relics.includes('bread'))heal(5);beep(660,.1);beep(880,.15);
+ if(B.kind==='boss'){over(true);return true}
+ const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
+ R.reward={gold:(B.kind==='elite'?35:14)+rnd(10),cards:ids,relic:B.kind==='elite'?newRelic():null};R.gold+=R.reward.gold;B=null;go('reward');return true}
+async function endTurn(){if(B.busy||B.pending)return;B.busy=true;B.sel=-1;beep(240);
+ if(B.patience)carve(B.patience);
+ if(B.pending){B.busy=false;B.resume=true;render();return}
+ await enemyPhase()}
+async function enemyPhase(){B.busy=true;statues('wolf');B.disc.push(...B.hand);B.hand=[];render();if(checkWin())return;
+ for(const e of B.enemies){if(e.hp<=0)continue;await sleep(380);if(!B)return;e.block=0;const [t,v,n]=intent(e);
+   if(t==='atk'){for(let i=0;i<(n||1);i++){const d=eDmg(e,v),a=Math.min(B.block,d);B.block-=a;R.hp-=d-a;if(d-a>0)B.pfl=1}beep(110,.08,'sawtooth')}
+   else if(t==='blk')e.block+=v;else if(t==='str')e.str+=v;else if(t==='weak')B.weak+=v+1;else if(t==='vuln')B.vuln+=v+1;
+   else if(t==='eclipse'){B.phase=3;toast('Nguyệt Thực nuốt trăng: lượt tới là Trăng non')}
+   e.k++;if(e.weak)e.weak--;if(e.vuln)e.vuln--;e.act=1;render();
+   if(R.hp<=0){await sleep(500);over(false);return}}
+ await sleep(300);if(!B)return;if(B.weak)B.weak--;if(B.vuln)B.vuln--;startTurn()}
+
+/* ============ giao diện ============ */
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',1700)}
+function modal(h){const m=$('#modal');m.innerHTML=h?`<div class="dlg col">${h}</div>`:'';m.classList.toggle('on',!!h);paint()}
+function go(s){scr=s;render()}
+function cardH(c,attr='',extra='',cls=''){const d=C[c.id],v=d.v[c.up?1:0],cost=B&&attr.includes('hand')?costOf(c):(c.up&&d.cu!=null?d.cu:d.c);
+ return`<button class="card t-${d.t} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="8" height="8"></canvas></span>
+ <span class="nm">${d.n}${c.up?'+':''}</span><span class="ds">${d.d(v)}</span>${extra}</button>`}
+function topBar(){return`<div class="bar"><span>Máu ${Math.max(0,R.hp)}/${R.max}</span><span>Vàng ${R.gold}</span><span>Tầng ${Math.min(10,R.step+1)}/10</span><button data-act="menu" aria-label="Trình đơn">≡</button></div>`}
+function layPicker(){const L=[['fan','A · Xòe quạt'],['strip','B · Dải vuốt'],['grid','C · Lưới']];
+ return`<div class="lay">${L.map(([k,n])=>`<button data-act="layout" data-k="${k}" aria-pressed="${M.set.layout===k}"><span class="wf ${k}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>`}
+
+const V={
+title(){return`<div class="scroll col title">
+ <canvas class="moon" data-moon="3" width="9" height="9"></canvas>
+ <h1>NGUYỆT TẠC</h1>
+ <p class="dim">Game thẻ bài của người thợ tạc đá. Đánh thẻ, khắc tượng, canh pha trăng, xuống mười tầng hang.</p>
+ <div class="col" style="width:100%">
+ ${M.run?`<button class="btn big inv" data-act="cont">Tiếp tục · tầng ${M.run.step+1}</button>`:''}
+ <button class="btn big ${M.run?'':'inv'}" data-act="new">Chuyến đi mới</button>
+ <div class="row"><button class="btn" style="flex:1" data-act="codex">Sổ thẻ</button><button class="btn" style="flex:1" data-act="help">Cách chơi</button></div>
+ </div>
+ <div class="rule" style="width:100%"></div>
+ <p>Chọn bố cục tay bài</p>${layPicker()}
+ <div class="row" style="width:100%"><button class="btn" style="flex:1" data-act="inv">${M.set.inv?'Nền trắng':'Nền đen'}</button><button class="btn" style="flex:1" data-act="sfx">Âm thanh: ${M.set.sfx?'bật':'tắt'}</button></div>
+ <p class="dim">Danh vọng ${M.meta.fame} · Thắng ${M.meta.wins}/${M.meta.runs} · Sâu nhất tầng ${M.meta.best}</p></div>`},
+map(){const opts=R.map[R.step];return topBar()+`<div class="scroll col">
+ <div class="path">${R.map.map((_,i)=>`<i class="${i<R.step?'done':i===R.step?'now':''} ${i===9?'boss':''}"></i>`).join('')}</div>
+ <h2>${R.step===9?'Đáy hang':'Chọn lối đi'}</h2>
+ ${opts.map((t,i)=>`<button class="node" data-act="node" data-i="${i}"><b>${NODE[t][0]}</b><span class="dim">${NODE[t][1]}</span></button>`).join('')}
+ <div class="rule"></div>
+ <div class="row"><button class="btn" data-act="deck">Bộ bài (${R.deck.length})</button><span class="dim">Tượng đã tạc: ${R.art}</span></div>
+ ${R.relics.length?`<div class="relics">${R.relics.map(r=>`<button class="relic" data-act="relic" data-k="${r}">${RL[r].n}</button>`).join('')}</div>`:''}</div>`},
+battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.hand.length;
+ const W=Math.min(innerWidth,480)-16,ov=n>1?Math.min(4,(W-n*86)/(n-1)):0;
+ const st=(o)=>[o.block?`Giáp ${o.block}`:'',o.str?`Lực +${o.str}`:'',o.weak?`Yếu ${o.weak}`:'',o.vuln?`Nứt ${o.vuln}`:''].filter(Boolean).join(' · ');
+ const intT=e=>{const[t,v,k]=intent(e);return t==='atk'?`<span class="int atk">Đánh ${eDmg(e,v)}${k?'×'+k:''}</span>`:`<span class="int">${{blk:'Thủ '+v,str:'Tăng lực',weak:'Làm yếu',vuln:'Làm nứt',eclipse:'Nuốt trăng'}[t]}</span>`};
+ let detail;if(B.pending)detail='Bức tượng đã thành hình.';
+ else if(sd)detail=`<span><b style="font-weight:400">${sd.n}${sel.up?'+':''}</b> <span class="dim">[${TY[sd.t]}]</span> ${sd.d(sd.v[sel.up?1:0])} ${!playable(sel)?'<span class="dim">Chưa dùng được.</span>':sd.tg&&multi?'Chạm kẻ địch để đánh.':'Chạm lần nữa để đánh.'}</span>`;
+ else detail=`<span class="dim">${B.busy?'Kẻ địch ra tay…':'Chạm một lá để xem, chạm lần nữa để đánh.'}</span>`;
+ return topBar()+`
+ <div class="moonbar">${[0,1,2,3].map(p=>`<canvas data-moon="${p}" width="9" height="9" class="${p===B.phase?'on':''}"></canvas>`).join('')}
+  <div class="ph"><b>${PH[B.phase].n}</b>${PH[B.phase].d}</div></div>
+ <div class="foes">${B.enemies.map((e,i)=>`<button class="foe ${e.boss?'boss':''} ${e.hp<=0?'dead':''} ${e.fl?'hit':''} ${sd&&sd.tg&&playable(sel)&&e.hp>0?'tgt':''}" data-act="foe" data-i="${i}">
+   ${intT(e)}<canvas data-seed="${e.s}" width="12" height="12"></canvas><span>${e.n}</span>
+   <span class="hpb"><i style="width:${100*e.hp/e.max}%"></i></span><span class="st">${e.hp}/${e.max}${st(e)?' · '+st(e):''}</span></button>`).join('')}</div>
+ <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-seed="${{wolf:301,guard:402,muse:503}[s.k]}" data-ped="1" width="8" height="8"></canvas></button>`:`<span class="slot dim">bệ</span>`}).join('')}
+  <div class="stone">Khối đá ${B.carve}/${B.need}<span class="hpb"><i style="width:${Math.min(100,100*B.carve/B.need)}%"></i></span></div></div>
+ <div class="me ${B.pfl?'hit mehit':''}"><span>Năng lượng <span class="pips">${'■'.repeat(Math.max(0,B.energy))}${'□'.repeat(Math.max(0,3-B.energy))}</span></span><span>${st(B)||'<span class="dim">Không Giáp</span>'}</span></div>
+ <div class="detail">${detail}</div>
+ <div class="hand" style="--ov:${ov}px">${B.hand.map((c,i)=>cardH(c,`data-act="hand" data-i="${i}" style="--r:${(i-(n-1)/2)*3.5}deg;--y:${Math.abs(i-(n-1)/2)**2*1.6}px"`,'',(i===B.sel?'sel ':'')+(playable(c)?'':'no'))).join('')}</div>
+ <div class="foot"><button data-act="pile" data-k="draw" style="min-height:40px;padding:0 8px">Rút ${B.draw.length}</button>
+  <button class="btn inv" data-act="end" ${B.busy||B.pending?'disabled':''}>Hết lượt</button>
+  <button data-act="pile" data-k="disc" style="min-height:40px;padding:0 8px">Bỏ ${B.disc.length}</button></div>`},
+reward(){const w=R.reward;return topBar()+`<div class="scroll col"><h2>Thắng trận</h2><p>Nhặt được ${w.gold} vàng.${w.relic?` Nhận bùa <b style="font-weight:400">${RL[w.relic].n}</b>: ${RL[w.relic].d}`:''}</p>
+ <p class="dim">Chọn một lá thêm vào bộ bài:</p><div class="cards">${w.cards.map((id,i)=>cardH({id},`data-act="take" data-i="${i}"`)).join('')}</div>
+ <button class="btn" data-act="skip">Không lấy lá nào</button></div>`},
+rest(){return topBar()+`<div class="scroll col"><h2>Lửa trại</h2><p class="dim">Tiếng đục đá vọng từ tầng dưới. Bạn có một lúc yên tĩnh.</p>
+ <button class="node" data-act="heal"><b>Nghỉ ngơi</b><span class="dim">Hồi ${Math.floor(R.max*.3)} máu.</span></button>
+ <button class="node" data-act="smith"><b>Mài đồ nghề</b><span class="dim">Nâng cấp một lá trong bộ bài.</span></button></div>`},
+shop(){const s=R.shop;return topBar()+`<div class="scroll col"><h2>Lái buôn</h2>
+ <div class="cards">${s.cards.map((c,i)=>c.sold?'<span></span>':cardH({id:c.id},`data-act="buy" data-i="${i}"`,`<span class="price">${c.price}</span>`,R.gold<c.price?'no':'')).join('')}</div>
+ ${s.relic&&!s.relic.sold?`<button class="node" data-act="buyrelic"><b>${RL[s.relic.id].n} · ${s.relic.price} vàng</b><span class="dim">${RL[s.relic.id].d}</span></button>`:''}
+ <button class="node" data-act="remove" ${s.rm?'disabled':''}><b>Bỏ một lá · 50 vàng</b><span class="dim">${s.rm?'Đã dùng.':'Gỡ hẳn một lá khỏi bộ bài.'}</span></button>
+ <button class="btn inv" data-act="leave">Rời đi</button></div>`},
+event(){const e=EV[R.ev];return topBar()+`<div class="scroll col"><h2>${e.t}</h2><p>${e.p}</p>
+ ${e.o.map((o,i)=>`<button class="node" data-act="ev" data-i="${i}"><span>${o[0]}</span></button>`).join('')}</div>`},
+pick(){return`<div class="bar"><span>${P.title}</span><button data-act="back">Đóng</button></div><div class="scroll"><div class="cards">${
+ P.list.map((c,i)=>cardH(c,P.cb?`data-act="choose" data-i="${i}"`:'disabled')).join('')}</div></div>`},
+codex(){return`<div class="bar"><span>Sổ thẻ · ${M.meta.seen.length}/${Object.keys(C).length}</span><button data-act="home">Đóng</button></div><div class="scroll col">
+ <p class="dim">Thẻ khóa mở theo Danh vọng (hiện có ${M.meta.fame}).</p><div class="cards">${Object.keys(C).map(id=>{
+  const lk=(LOCK[id]||0)>M.meta.fame;return lk?`<button class="card lock" disabled><span class="nm">Khóa</span><span class="ds">Cần ${LOCK[id]} Danh vọng</span></button>`
+  :M.meta.seen.includes(id)?cardH({id},'disabled'):`<button class="card lock" disabled><span class="nm">???</span><span class="ds">Chưa gặp</span></button>`}).join('')}</div></div>`},
+over(){return`<div class="scroll col title"><canvas class="moon" data-moon="${P.win?3:0}" width="9" height="9"></canvas>
+ <h1>${P.win?'TRĂNG SÁNG LẠI':'GỤC NGÃ'}</h1>
+ <p>${P.win?'Nguyệt Thực tan thành bụi đá.':'Bạn dừng chân ở tầng '+(P.step+1)+'.'}</p>
+ <p>Tượng đã tạc: ${P.art} · Danh vọng +${P.fame}</p>
+ <button class="btn big inv" data-act="new">Đi chuyến nữa</button><button class="btn" data-act="home">Về màn hình chính</button></div>`}
+};
+function render(){document.documentElement.dataset.inv=M.set.inv?'1':'';document.documentElement.dataset.layout=M.set.layout;
+ $('#app').innerHTML=V[scr]();
+ if(scr==='battle'){B.enemies.forEach(e=>{e.fl=0});B.pfl=0;
+   if(B.pending)modal(`<h2>${B.pending>1?'Tuyệt tác dưới trăng tròn':'Tượng hoàn thành'}</h2><p class="dim">Chọn hình hài cho bức tượng. Bệ chứa tối đa 3 tượng, tượng mới đẩy tượng cũ nhất đi.</p>
+     ${Object.keys(SK).map(k=>`<button class="node" data-act="mkstatue" data-k="${k}"><b>${SK[k].n}</b><span class="dim">${SK[k].d(B.pending)}</span></button>`).join('')}`)}
+ paint()}
+
+/* ============ thao tác ============ */
+const A={
+ new(){modal('');newRun()},cont(){R=M.run;go('map')},home(){modal('');go('title')},
+ layout(d){M.set.layout=d.k;save();beep(440);modal('');render()},
+ inv(){M.set.inv=M.set.inv?0:1;save();modal('');render()},
+ sfx(){M.set.sfx=M.set.sfx?0:1;save();beep(440);if(!$('#modal.on'))render();else A.menu()},
+ help(){modal(`<h2>Cách chơi</h2>
+  <p>Mỗi lượt có 3 Năng lượng và 5 lá. Chạm một lá để xem, chạm lần nữa để đánh. Lá cần mục tiêu thì chạm vào kẻ địch.</p>
+  <p><b style="font-weight:400">Khắc:</b> lá Khắc dồn điểm vào Khối đá. Đầy thanh thì bạn chọn một bức tượng. Tượng đứng trên bệ và trợ chiến mỗi lượt.</p>
+  <p><b style="font-weight:400">Pha trăng:</b> trăng đổi pha mỗi lượt theo vòng Trăng non, Trăng khuyết, Bán nguyệt, Trăng tròn. Mỗi pha cho một lợi thế. Tượng hoàn thành lúc Trăng tròn là Tuyệt tác, hiệu lực gấp đôi.</p>
+  <p><b style="font-weight:400">Trạng thái:</b> Nứt là nhận thêm 50% sát thương. Yếu là gây ít hơn 25%. Giáp của bạn mất khi sang lượt mới.</p>
+  <button class="btn inv" data-act="close">Đã hiểu</button>`)},
+ close(){modal('')},
+ menu(){modal(`<h2>Trình đơn</h2>${layPicker()}
+  <div class="row"><button class="btn" style="flex:1" data-act="inv">${M.set.inv?'Nền trắng':'Nền đen'}</button><button class="btn" style="flex:1" data-act="sfx">Âm: ${M.set.sfx?'bật':'tắt'}</button></div>
+  <button class="btn" data-act="deck">Bộ bài (${R.deck.length})</button><button class="btn" data-act="help">Cách chơi</button>
+  <button class="btn" data-act="quit">Bỏ chuyến đi này</button><button class="btn inv" data-act="close">Chơi tiếp</button>`)},
+ quit(){modal(`<h2>Bỏ chuyến đi?</h2><p>Tiến trình của chuyến này sẽ mất. Danh vọng đã có vẫn giữ.</p><button class="btn" data-act="quit2">Bỏ chuyến đi</button><button class="btn inv" data-act="close">Chơi tiếp</button>`)},
+ quit2(){modal('');over(false)},
+ deck(){modal('');P={title:'Bộ bài',list:R.deck.slice().sort((a,b)=>a.id<b.id?-1:1),from:scr};go('pick')},
+ pile(d){const l=(d.k==='draw'?B.draw:B.disc).slice().sort((a,b)=>a.id<b.id?-1:1);modal(`<h2>${d.k==='draw'?'Chồng rút':'Chồng bỏ'} · ${l.length} lá</h2><p>${l.map(c=>C[c.id].n+(c.up?'+':'')).join(', ')||'Trống.'}</p><button class="btn inv" data-act="close">Đóng</button>`)},
+ back(){go(P.from)},
+ choose(d){const c=P.list[+d.i],cb=P.cb,from=P.from;scr=from;cb(c)},
+ relic(d){toast(RL[d.k].n+': '+RL[d.k].d)},
+ node(d){enter(R.map[R.step][+d.i])},
+ hand(d){const i=+d.i,c=B.hand[i];if(B.busy)return;
+  if(B.sel!==i){B.sel=i;beep(playable(c)?392:130,.03);render();return}
+  if(!playable(c)){toast(costOf(c)>B.energy?'Không đủ Năng lượng':'Chưa có tượng để phá');return}
+  const dd=C[c.id],al=alive();if(dd.tg&&al.length>1){toast('Chạm vào kẻ địch');return}
+  play(i,dd.tg?al[0]:null)},
+ foe(d){const e=B.enemies[+d.i],c=B.hand[B.sel];if(!c||B.busy)return;if(C[c.id].tg&&playable(c))play(B.sel,e)},
+ statue(d){const s=B.statues[+d.i];toast(SK[s.k].n+(s.q>1?' (Tuyệt tác)':'')+': '+SK[s.k].d(s.q))},
+ mkstatue(d){B.statues.push({k:d.k,q:B.pending});if(B.statues.length>3)B.statues.shift();R.art++;B.pending=0;modal('');beep(784,.12);
+  if(B.carve>=B.need){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}
+  if(B.pending){render();return}
+  if(checkWin())return;if(B.resume){B.resume=false;enemyPhase()}else render()},
+ end(){endTurn()},
+ take(d){gain(R.reward.cards[+d.i]);beep(523);next()},skip(){next()},
+ heal(){heal(Math.floor(R.max*.3));beep(523);next()},
+ smith(){const l=R.deck.filter(c=>!c.up);if(!l.length){toast('Mọi lá đã được nâng cấp');return}
+  P={title:'Chọn lá để nâng cấp',list:l,from:'rest',cb:c=>{c.up=1;toast(C[c.id].n+' được nâng cấp');next()}};go('pick')},
+ buy(d){const c=R.shop.cards[+d.i];if(R.gold<c.price){toast('Không đủ vàng');return}R.gold-=c.price;c.sold=1;gain(c.id);beep(523);render()},
+ buyrelic(){const r=R.shop.relic;if(R.gold<r.price){toast('Không đủ vàng');return}R.gold-=r.price;r.sold=1;R.relics.push(r.id);if(r.id==='pouch'){R.max+=10;R.hp+=10}beep(523);render()},
+ remove(){if(R.gold<50){toast('Không đủ vàng');return}
+  P={title:'Chọn lá để bỏ',list:R.deck,from:'shop',cb:c=>{R.deck.splice(R.deck.indexOf(c),1);R.gold-=50;R.shop.rm=1;render()}};go('pick')},
+ leave(){next()},
+ ev(d){const msg=EV[R.ev].o[+d.i][1]();toast(msg);next()},
+ codex(){go('codex')}
+};
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f)f(el.dataset)});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('resize',()=>{if(scr==='battle'&&B)render()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>paint());
+render();
+</script>
+</body>
+</html>
