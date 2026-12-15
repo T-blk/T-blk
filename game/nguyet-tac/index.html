@@ -310,6 +310,24 @@ h1.lose{color:var(--red)}
 .lootbox{width:100%;display:flex;flex-direction:column;gap:6px}
 .statrow{display:flex;align-items:center;gap:8px;width:100%}
 .statrow .btn{width:44px;padding:6px 0;flex:none}
+.tabs{display:flex;gap:6px;width:100%}
+.tabs button{flex:1;padding:8px 2px;font-size:19px;min-width:0}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.doll{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.bag{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.tile{position:relative;border:2px solid var(--rc,var(--dim));padding:16px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:17px;line-height:1;min-width:0}
+.tile:active{background:var(--paper);color:var(--ink)}
+.tile canvas{width:44px;height:44px}
+.tile i{font-style:normal;position:absolute;top:1px;font-size:15px}
+.tile .pl{right:3px;color:var(--rc);font-size:17px}
+.tile .mk{left:3px;color:var(--rc)}
+.tile .pw{color:var(--dim)}.tile .up{color:var(--jade)}.tile .dn{color:var(--red)}
+.tile.big{padding-top:18px;min-height:118px;box-shadow:inset 0 -5px 0 var(--rc)}
+.tile.big canvas{width:60px;height:60px}
+.tile.big b{font-weight:400;color:var(--rc);font-size:17px;text-align:center}
+.tile.none{border-style:dashed;color:var(--dim);justify-content:center;text-align:center;box-shadow:none;padding-top:4px}
+.tile.r3{border-width:3px}
+.tile.r4{border-width:3px;animation:glow 1.6s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -471,8 +489,8 @@ const QUEST={art:['Tạc 3 tượng trong chương này',3,'+45 vàng',()=>{R.go
  elite:['Hạ 2 tinh anh trong chương này',2,'1 bùa',()=>newRelic()],
  merge:['Ghép một tượng lên bậc 3',1,'+50 vàng',()=>{R.gold+=50}]};
 /* ============ nhân vật và trang bị (giữ qua mọi chuyến) ============ */
-const STAT={atk:['Công',10,n=>`đòn đánh +${n} sát thương`],def:['Thủ',10,n=>`mỗi lần nhận Giáp +${n}`],crv:['Khéo',12,n=>`mỗi lần Khắc +${n}`],hp:['Thể',1,n=>`+${n} máu tối đa khi khởi hành`],luk:['Vận',1,n=>`+${n}% vàng, +${(n/2).toFixed(1)}% cơ hội rơi đồ`]};
-const RAR=['Thường','Tốt','Hiếm','Sử thi','Huyền thoại'],RM=[1,1.35,1.8,2.4,3.2];
+const STAT={atk:['Công',12,n=>`đòn đánh +${n} sát thương`],def:['Thủ',12,n=>`mỗi lần nhận Giáp +${n}`],crv:['Khéo',14,n=>`mỗi lần Khắc +${n}`],hp:['Thể',1,n=>`+${n} máu tối đa khi khởi hành`],luk:['Vận',1,n=>`+${n}% vàng, +${(n/2).toFixed(1)}% cơ hội rơi đồ`]};
+const RAR=['Thường','Tốt','Hiếm','Sử thi','Huyền thoại'],RM=[1,1.25,1.55,1.9,2.4];
 const SLOT={w:'Đồ nghề',a:'Áo giáp',c:'Trang sức'};
 const BASE={chisel:['Đục thép','w',['atk']],hammer:['Búa chạm','w',['atk','crv']],knife:['Dao trổ','w',['crv']],
  coat:['Áo da','a',['hp']],scale:['Giáp vảy','a',['def']],apron:['Tạp dề thợ','a',['def','crv']],
@@ -487,7 +505,7 @@ function charLv(){let x=M.meta.cx,l=1;while(l<LVMAX&&x>=cxNeed(l)){x-=cxNeed(l);
 const ptsUsed=()=>Object.values(M.meta.pts).reduce((a,b)=>a+b,0),ptsFree=()=>charLv().l-1-ptsUsed();
 function gainCx(n){const a=charLv().l;M.meta.cx+=n;const b=charLv().l;if(b>a){setTimeout(()=>{toast('Nhân vật lên cấp '+b+': +'+(b-a)+' điểm tiềm năng');sfx('level')},700);if(b>=10)ach('lv10')}}
 const eqItems=()=>['w','a','c'].map(k=>M.meta.inv.find(i=>i.id===M.meta.eq[k])).filter(Boolean);
-const istat=(it,k)=>Math.round((it.s[k]||0)*(1+.1*it.l));
+const istat=(it,k)=>Math.round((it.s[k]||0)*(1+.08*it.l));
 const ST=k=>(M.meta.pts[k]||0)+profSt(k)+eqItems().reduce((a,i)=>a+istat(i,k),0),SB=k=>Math.floor(ST(k)/STAT[k][1]);
 const hasFx=f=>eqItems().some(i=>i.fx===f);
 const iname=it=>BASE[it.b][0]+(it.l?' +'+it.l:'');
@@ -496,10 +514,15 @@ function mkItem(il,minR,slot){const w=[60,26,10,3.2,.8].map((x,i)=>i<2?x:x*(1+il
  for(let i=0;i<r;i++){const k=pick(Object.keys(STAT));st[k]=(st[k]||0)+Math.max(1,Math.round((1+il*.3)*RM[r]*(.6+Math.random()*.4)))}
  return{id:M.meta.iid++,b,r,l:0,il,s:st,fx:r>=3?pick(Object.keys(IFX)):null,set:r>=2&&Math.random()<.5?pick(Object.keys(SETS)):null}}
 const scrapVal=it=>1+it.r*2+it.l;
-function giveItem(il,minR,slot){const it=mkItem(il,minR,slot);if(M.meta.inv.length>=INVMAX){M.meta.dust+=scrapVal(it);it.full=1}else M.meta.inv.push(it);if(it.r>=3)setTimeout(()=>sfx('level'),300);return it}
+function giveItem(il,minR,slot){const it=mkItem(il,minR,slot);if(M.meta.inv.length>=INVMAX){M.meta.dust+=scrapVal(it);it.full=1}else{it.nw=1;M.meta.inv.push(it)}if(it.r>=3)setTimeout(()=>sfx('level'),300);return it}
 function dropLoot(kind){const il=R.act+1+Math.floor((R.asc||0)/3);if(kind==='boss'){M.meta.core++;M.meta.dust+=3;return giveItem(il,R.act>=3?2:1)}
  if(kind==='elite'){if(Math.random()<.3)M.meta.core++;return giveItem(il,B&&B.enemies[0].mod?1:0)}
  return Math.random()<Math.min(.6,(kind==='grind'?.1:.22)+ST('luk')*.005)?giveItem(il,0):null}
+const ipow=it=>Math.round((it.s.atk?istat(it,'atk'):0)+(it.s.def?istat(it,'def'):0)+(it.s.crv?istat(it,'crv')*.8:0)+(it.s.hp?istat(it,'hp')*.5:0)+(it.s.luk?istat(it,'luk')*.2:0)+(it.fx?12:0)+(it.set?6:0));
+const cpow=()=>Math.round(ST('atk')+ST('def')+ST('crv')*.8+ST('hp')*.5+ST('luk')*.2+eqItems().filter(i=>i.fx).length*12+Object.keys(SETS).reduce((a,k)=>a+(setN(k)>=3?25:setN(k)>=2?10:0),0)),recAsc=()=>Math.min(10,Math.floor(cpow()/11));
+function tileH(it,big){const sl=BASE[it.b][1],on=M.meta.eq[sl]===it.id,cur=M.meta.inv.find(i=>i.id===M.meta.eq[sl]),d=on?0:cur?ipow(it)-ipow(cur):1;
+ return`<button class="tile r${it.r} ${big?'big':''}" data-act="item" data-id="${it.id}"><canvas data-it="${it.b}" data-rc="${it.r}" width="16" height="16"></canvas>${it.l?`<i class="pl">+${it.l}</i>`:''}<i class="mk">${on&&!big?'■ ':''}${it.lock?'khóa ':''}${it.nw?'<span style="color:var(--gold)">mới</span>':''}</i>${big?`<b>${BASE[it.b][0]}</b>`:''}<span class="pw">${ipow(it)}${!big&&d>0?' <span class="up">▲</span>':!big&&d<0?' <span class="dn">▼</span>':''}</span></button>`}
+let HT='stat',IF='all';
 const upCost=it=>disc((it.l+1)*(2+it.r*2)),evoCost=it=>[disc(10*(it.r+1)),it.r+1];
 function itemH(it,drop){const on=Object.values(M.meta.eq).includes(it.id);return`<button class="item r${it.r} ${on?'eq':''} ${drop?'drop':''}" data-act="item" data-id="${it.id}"><canvas data-it="${it.b}" data-rc="${it.r}" width="16" height="16"></canvas><span class="col" style="gap:2px;flex:1;min-width:0"><b>${iname(it)}</b><span class="dim">${RAR[it.r]} · ${Object.keys(it.s).map(k=>STAT[k][0]+' +'+istat(it,k)).join(' · ')}</span>${it.fx?`<span class="ifx">${IFX[it.fx]}</span>`:''}${it.set?`<span style="color:var(--moon)">Bộ ${SETS[it.set][0]}</span>`:''}</span>${on||it.lock?`<i class="tag">${on?'Đang mặc':''}${on&&it.lock?'<br>':''}${it.lock?'Đã khóa':''}</i>`:''}</button>`}
 function lootH(it){return it?`<div class="lootbox"><span class="dim">${it.full?'Túi đồ đầy, món này đã được phân giải thành '+scrapVal(it)+' Bụi đá:':'Trang bị rơi ra:'}</span>${it.full?`<b class="r${it.r}" style="color:var(--rc);font-weight:400">${iname(it)} · ${RAR[it.r]}</b>`:itemH(it,1)}</div>`:''}
@@ -997,25 +1020,31 @@ descend(){const n=R.act+1;return topBar()+`<div class="scroll col"><h2>${P&&P.bo
  <button class="node" data-act="descend"><b>Xuống chương ${n+1} · ${chName(n)}</b><span class="dim">Hồi ${Math.floor(R.max*.3)} máu rồi đi tiếp. Kẻ địch ở đó dai hơn và đánh đau hơn.</span></button>
  <button class="node" data-act="gohome"><b>Trở về với vinh quang</b><span class="dim">Kết thúc chuyến đi, tính là một lần thắng.</span></button></div>`},
 cls(){const mx=M.meta.asc||0;ASC=Math.min(ASC,mx);return`<div class="bar"><span>Chọn lớp nghề</span><button data-act="home">Đóng</button></div><div class="scroll col">${M.run?'<p class="dim">Bắt đầu chuyến mới sẽ thay chuyến đang dở.</p>':''}
+ <p style="text-align:center"><span style="color:var(--gold)">Lực chiến ${cpow()}</span> <span class="dim">· bậc thử thách vừa sức: ${recAsc()}</span></p>
  <div class="row" style="justify-content:space-between"><button class="btn" data-act="asc" data-d="-1" ${ASC<=0?'disabled':''}>−</button><span style="text-align:center">Bậc thử thách ${ASC}<br><span class="dim">${mx?'đã mở tới bậc '+mx:'thắng một chuyến để mở bậc 1'}</span></span><button class="btn" data-act="asc" data-d="1" ${ASC>=mx?'disabled':''}>+</button></div>
  <p class="dim">${ASC?`Kẻ địch thêm ${ASC*10}% máu${ASC>=3?' và +'+Math.floor(ASC/3)+' Lực':''}. Danh vọng nhận được nhân ${1+.25*ASC}.`:'Độ khó gốc. Trở về thắng lợi ở bậc cao nhất đã mở sẽ mở bậc kế tiếp, tối đa bậc 10.'}</p>
  ${Object.keys(CLS).map(k=>`<button class="node" data-act="start" data-k="${k}" style="flex-direction:row;align-items:center;gap:12px"><canvas data-spr="p_${k}" width="32" height="32" style="width:64px;height:64px;flex:none"></canvas><span class="col" style="gap:4px"><b>${CLS[k].n} · ${CLS[k].hp+2*lv('end')+ST('hp')+(setN('stone')>=2?8:0)} máu</b><span class="dim">${CLS[k].d}</span></span></button>`).join('')}</div>`},
-hero(){const c=charLv(),fr=ptsFree(),inv=[...M.meta.inv].sort((a,b)=>b.r-a.r||b.il-a.il);return`<div class="bar"><span>Nhân vật · cấp ${c.l}</span><button data-act="heroback">Đóng</button></div><div class="scroll col">
- <div class="col" style="gap:4px"><div class="row" style="justify-content:space-between"><span>Kinh nghiệm</span><span class="dim">${c.l>=LVMAX?'cấp tối đa':c.x+'/'+c.n}</span></div><span class="hpb" style="width:100%"><i style="width:${c.l>=LVMAX?100:100*c.x/c.n}%;background:var(--gold)"></i></span>
- <p class="dim" style="font-size:17px">Thắng trận nào cũng được kinh nghiệm, càng sâu càng nhiều. Mỗi cấp cho 1 điểm tiềm năng, cộng vào đâu tùy bạn và rút lại được bất cứ lúc nào.</p></div>
- <div class="row" style="justify-content:space-between"><b style="font-weight:400;color:var(--gold)">Điểm tiềm năng còn: ${fr}</b><button class="btn" data-act="ptreset" ${ptsUsed()?'':'disabled'}>Rút hết</button></div>
- ${Object.keys(STAT).map(k=>{const v=ST(k),a=M.meta.pts[k]||0,d=STAT[k][1],b=Math.floor(v/d);return`<div class="statrow"><span class="col" style="gap:2px;flex:1;min-width:0"><span>${STAT[k][0]} ${v} <span class="dim">(${a} điểm + ${profSt(k)} tay nghề + ${v-a-profSt(k)} từ đồ)</span></span><span class="dim" style="font-size:17px">${STAT[k][2](b)}${d>1?` · còn ${d-v%d} điểm tới mức kế`:''}</span></span><button class="btn" data-act="pt" data-k="${k}" data-d="-1" ${a>0?'':'disabled'}>−</button><button class="btn" data-act="pt" data-k="${k}" data-d="1" ${fr>0?'':'disabled'}>+</button></div>`}).join('')}
- <button class="btn" data-act="skills">Tay nghề · tổng cấp ${Object.keys(SKL).reduce((n,k)=>n+lv(k),0)}/70</button>
- <div class="rule"></div><h2>Đang mặc</h2>
- ${Object.keys(SLOT).map(k=>{const it=M.meta.inv.find(i=>i.id===M.meta.eq[k]);return it?itemH(it):`<div class="item none"><span class="dim">${SLOT[k]}: trống</span></div>`}).join('')}
+hero(){const c=charLv(),fr=ptsFree(),all=[...M.meta.inv].sort((a,b)=>b.r-a.r||ipow(b)-ipow(a)),inv=all.filter(i=>IF==='all'||BASE[i.b][1]===IF),tab=(k,t)=>`<button aria-pressed="${HT===k}" data-act="htab" data-k="${k}">${t}</button>`;
+ return`<div class="bar"><span>Nhân vật · cấp ${c.l}</span><button data-act="heroback">Đóng</button></div><div class="scroll col">
+ <div class="row" style="justify-content:space-between;align-items:flex-end"><span style="font-size:26px;color:var(--gold)">Lực chiến ${cpow()}</span><span class="dim">${c.l>=LVMAX?'cấp tối đa':'kinh nghiệm '+c.x+'/'+c.n}</span></div>
+ <span class="hpb" style="width:100%"><i style="width:${c.l>=LVMAX?100:100*c.x/c.n}%;background:var(--gold)"></i></span>
+ <div class="tabs">${tab('stat','Chỉ số'+(fr>0?' ●':''))}${tab('gear','Trang bị'+(all.some(i=>i.nw)?' ●':''))}${tab('forge','Lò rèn')}</div>
+ ${HT==='stat'?`<div class="row" style="justify-content:space-between"><b style="font-weight:400;color:var(--gold)">Điểm tiềm năng còn: ${fr}</b><button class="btn" data-act="ptreset" ${ptsUsed()?'':'disabled'}>Rút hết</button></div>
+ ${Object.keys(STAT).map(k=>{const v=ST(k),a=M.meta.pts[k]||0,d=STAT[k][1],b=Math.floor(v/d),pf=profSt(k);return`<div class="statrow"><span class="col" style="gap:3px;flex:1;min-width:0"><span><span style="font-size:24px">${STAT[k][0]} ${v}</span> <span class="dim" style="font-size:17px">= ${a} điểm · ${pf} nghề · ${v-a-pf} đồ</span></span>${d>1?`<span class="hpb" style="width:100%;height:8px"><i style="width:${100*(v%d)/d}%;background:var(--moon)"></i></span>`:''}<span class="dim" style="font-size:17px">${STAT[k][2](b)}${d>1?` · còn ${d-v%d} điểm tới +${b+1}`:''}</span></span><button class="btn" data-act="pt" data-k="${k}" data-d="-1" ${a>0?'':'disabled'}>−</button><button class="btn" data-act="pt" data-k="${k}" data-d="1" ${fr>0?'':'disabled'}>+</button></div>`}).join('')}
+ <p class="dim" style="font-size:17px">Thắng trận nào cũng được kinh nghiệm, càng sâu càng nhiều. Mỗi cấp cho 1 điểm tiềm năng, cộng vào đâu tùy bạn và rút lại được bất cứ lúc nào. Mỗi cấp tay nghề cũng cộng 1 điểm vào chỉ số tương ứng.</p>
+ <button class="btn" data-act="skills">Tay nghề · tổng cấp ${Object.keys(SKL).reduce((n,k)=>n+lv(k),0)}/70</button>`
+ :HT==='gear'?`<div class="doll">${Object.keys(SLOT).map(k=>{const it=M.meta.inv.find(i=>i.id===M.meta.eq[k]);return it?tileH(it,1):`<div class="tile none big">${SLOT[k]}<br>trống</div>`}).join('')}</div>
  ${Object.keys(SETS).filter(k=>setN(k)>=1).map(k=>`<div class="ach ${setN(k)>=2?'done':''}"><b style="color:var(--moon)">Bộ ${SETS[k][0]} · ${setN(k)}/3</b><span style="color:var(--${setN(k)>=2?'ink':'dim'})">2 món: ${SETS[k][1]}</span><br><span style="color:var(--${setN(k)>=3?'ink':'dim'})">3 món: ${SETS[k][2]}</span></div>`).join('')}
- <div class="rule"></div><h2>Lò rèn</h2>
- <p class="dim" style="font-size:17px">Rèn một món mới cho ô bạn chọn, phẩm chất ngẫu nhiên, cấp vật phẩm ${forgeIl()} (theo tầng sâu nhất bạn từng tới). Mỗi cấp tay nghề Rèn giảm 4% mọi chi phí Bụi đá.</p>
- <div class="row">${Object.keys(SLOT).map(k=>`<button class="btn" style="flex:1" data-act="forge" data-k="${k}" ${M.meta.dust>=forgeCost()&&inv.length<INVMAX?'':'disabled'}>${SLOT[k]}<br>${forgeCost()} Bụi</button>`).join('')}</div>
- <div class="rule"></div><div class="row" style="justify-content:space-between"><h2>Túi đồ ${inv.length}/${INVMAX}</h2><span><span style="color:var(--moon)">Bụi đá ${M.meta.dust}</span> · <span style="color:var(--vio)">Lõi ${M.meta.core}</span></span></div>
- <p class="dim" style="font-size:17px">Trang bị rơi ra sau trận, chắc chắn có ở tinh anh và trùm. Phân giải món thừa lấy Bụi đá để nâng cấp. Món đã +5 có thể tiến hoá lên phẩm chất kế bằng Bụi đá và Lõi tinh thể.</p>
- ${inv.length?inv.map(it=>itemH(it)).join(''):'<p class="dim">Chưa có món nào. Đánh trận để nhặt.</p>'}
- ${inv.some(i=>i.r===0&&!i.lock&&!Object.values(M.meta.eq).includes(i.id))?'<button class="btn" data-act="scrapall">Phân giải mọi món Thường không mặc, không khóa</button>':''}</div>`},
+ <div class="row" style="justify-content:space-between"><h2>Túi đồ ${all.length}/${INVMAX}</h2><span class="dim" style="font-size:17px">số = lực chiến · ▲ hơn món đang mặc</span></div>
+ <div class="tabs">${[['all','Tất cả'],['w','Đồ nghề'],['a','Áo giáp'],['c','Trang sức']].map(f=>`<button aria-pressed="${IF===f[0]}" data-act="ifil" data-k="${f[0]}">${f[1]}</button>`).join('')}</div>
+ ${inv.length?`<div class="bag">${inv.map(it=>tileH(it)).join('')}</div>`:`<p class="dim">${all.length?'Không có món nào thuộc ô này.':'Chưa có món nào. Trang bị rơi ra sau trận, chắc chắn có ở tinh anh và trùm.'}</p>`}`
+ :`<div class="row" style="justify-content:space-around;font-size:24px"><span style="color:var(--moon)">Bụi đá ${M.meta.dust}</span><span style="color:var(--vio)">Lõi tinh thể ${M.meta.core}</span></div>
+ <h2>Rèn món mới</h2><p class="dim" style="font-size:17px">Chọn ô, phẩm chất ngẫu nhiên, cấp vật phẩm ${forgeIl()} (theo tầng sâu nhất bạn từng tới).</p>
+ <div class="row">${Object.keys(SLOT).map(k=>`<button class="btn" style="flex:1" data-act="forge" data-k="${k}" ${M.meta.dust>=forgeCost()&&all.length<INVMAX?'':'disabled'}>${SLOT[k]}<br>${forgeCost()} Bụi</button>`).join('')}</div>
+ <div class="rule"></div><h2>Dọn túi</h2>
+ ${[0,1].map(r=>{const n=all.filter(i=>i.r<=r&&!i.lock&&!Object.values(M.meta.eq).includes(i.id));return`<button class="btn" data-act="scrapall" data-r="${r}" ${n.length?'':'disabled'}>Phân giải ${n.length} món ${r?'Thường và Tốt':'Thường'} · +${n.reduce((a,i)=>a+scrapVal(i),0)} Bụi đá</button>`}).join('')}
+ <p class="dim" style="font-size:17px">Không đụng tới món đang mặc và món đã khóa. Nâng cấp, tiến hoá và tẩy luyện làm ngay trên từng món: chạm vào món trong thẻ Trang bị. Mỗi cấp tay nghề Rèn giảm 4% mọi chi phí Bụi đá (hiện giảm ${4*lv('smith')}%).</p>`}
+ </div>`},
 gallery(){return`<div class="bar"><span>Phòng tượng</span><button data-act="home">Đóng</button></div><div class="scroll col">
  <p class="dim">Mỗi bức tượng bạn tạc trong các chuyến đi đều được ghi lại ở đây. Tạc đủ ${GAL[0]} tượng một loại thì loại đó lên hạng 1, đủ ${GAL[1]} thì lên hạng 2. Chọn một loại đã có hạng làm tượng hộ mệnh: nó đứng sẵn trên bệ ở mọi trận tinh anh và trùm, với bậc bằng hạng.</p>
  ${Object.keys(SK).map(k=>{const n=galN(k),l=galL(k),lk=(SK[k].lock||0)>M.meta.fame,on=M.meta.carry===k;return`<div class="ach ${l?'done':''}" style="display:flex;gap:12px;align-items:center"><canvas data-spr="s_${k}" width="32" height="32" style="width:64px;height:64px;flex:none"></canvas><span class="col" style="gap:4px;flex:1"><b>${SK[k].n}${l?' · hạng '+l:''}</b><span>${lk?'Mở khi đạt '+SK[k].lock+' Danh vọng.':'Đã tạc '+n+(l<2?' / '+GAL[l]:'')}</span>${l?`<span>${SK[k].d(l)}</span><button class="btn ${on?'inv':''}" data-act="carry" data-k="${k}">${on?'Đang hộ mệnh':'Chọn làm hộ mệnh'}</button>`:''}</span></div>`}).join('')}</div>`},
@@ -1069,27 +1098,27 @@ function render(){music(scr==='battle'?(B&&B.kind==='boss'?'boss':'battle'):scr=
 
 /* ============ thao tác ============ */
 const A={
- new(){modal('');ASC=M.meta.asc||0;go('cls')},start(d){newRun(d.k,null,ASC)},asc(d){ASC=Math.max(0,Math.min(M.meta.asc||0,ASC+(+d.d)));render()},achv(){go('achv')},hero(){modal('');HF=scr==='hero'?HF:scr;go('hero')},heroback(){go(HF&&HF!=='hero'?HF:'title')},
+ new(){modal('');ASC=M.meta.asc||0;go('cls')},start(d){newRun(d.k,null,ASC)},asc(d){ASC=Math.max(0,Math.min(M.meta.asc||0,ASC+(+d.d)));render()},achv(){go('achv')},htab(d){HT=d.k;sfx('tick');render()},ifil(d){IF=d.k;sfx('tick');render()},hero(){modal('');HF=scr==='hero'?HF:scr;go('hero')},heroback(){go(HF&&HF!=='hero'?HF:'title')},
  pt(d){const k=d.k,n=+d.d;if(n>0&&ptsFree()<=0)return;if(n<0&&!(M.meta.pts[k]>0))return;M.meta.pts[k]=(M.meta.pts[k]||0)+n;save();sfx('tick');render()},
  ptreset(){M.meta.pts={};save();sfx('tick');render()},
- item(d){const it=M.meta.inv.find(i=>i.id===+d.id);if(!it)return;const sl=BASE[it.b][1],on=M.meta.eq[sl]===it.id,cur=M.meta.inv.find(i=>i.id===M.meta.eq[sl]),uc=upCost(it),ec=evoCost(it);
-  modal(`<h2 class="r${it.r}" style="color:var(--rc)">${iname(it)}</h2><p class="dim">${RAR[it.r]} · ${SLOT[sl]} · cấp vật phẩm ${it.il}</p>
-  ${Object.keys(it.s).map(k=>{const c=!on&&cur?istat(it,k)-istat(cur,k):null;return`<p>${STAT[k][0]} +${istat(it,k)}${c!=null&&c!==0?` <span style="color:var(--${c>0?'jade':'red'})">(${c>0?'+':''}${c} so với món đang mặc)</span>`:''}</p>`}).join('')}
+ item(d){const it=M.meta.inv.find(i=>i.id===+d.id);if(!it)return;if(it.nw){it.nw=0;render()}const sl=BASE[it.b][1],on=M.meta.eq[sl]===it.id,cur=M.meta.inv.find(i=>i.id===M.meta.eq[sl]),uc=upCost(it),ec=evoCost(it);
+  modal(`<div class="row r${it.r}" style="gap:12px;align-items:center"><canvas data-it="${it.b}" data-rc="${it.r}" width="16" height="16" style="width:64px;height:64px;flex:none;border:2px solid var(--rc);padding:4px"></canvas><span class="col" style="gap:3px"><h2 style="color:var(--rc)">${iname(it)}</h2><span class="dim">${RAR[it.r]} · ${SLOT[sl]} · cấp vật phẩm ${it.il}</span><span style="color:var(--gold)">Lực chiến ${ipow(it)}${!on&&cur?` <span style="color:var(--${ipow(it)>=ipow(cur)?'jade':'red'})">(${ipow(it)>=ipow(cur)?'+':''}${ipow(it)-ipow(cur)})</span>`:''}</span></span></div>
+  ${Object.keys(it.s).map(k=>{const c=!on&&cur?istat(it,k)-istat(cur,k):null;return`<p>${STAT[k][0]} +${istat(it,k)}${it.l<5&&Math.round(it.s[k]*(1+.08*(it.l+1)))>istat(it,k)?` <span class="dim">→ +${Math.round(it.s[k]*(1+.08*(it.l+1)))} khi nâng</span>`:''}${c!=null&&c!==0?` <span style="color:var(--${c>0?'jade':'red'})">(${c>0?'+':''}${c})</span>`:''}</p>`}).join('')}
   ${it.fx?`<p class="ifx">Hiệu ứng: ${IFX[it.fx]}</p>`:''}
   ${it.set?`<p style="color:var(--moon)">Bộ ${SETS[it.set][0]} · 2 món: ${SETS[it.set][1]} 3 món: ${SETS[it.set][2]}</p>`:''}
   <button class="btn inv" data-act="equip" data-id="${it.id}">${on?'Tháo ra':'Mặc vào'}</button>
   ${it.l<5?`<button class="btn" data-act="iup" data-id="${it.id}" ${M.meta.dust>=uc?'':'disabled'}>Nâng cấp lên +${it.l+1} · ${uc} Bụi đá</button>`:it.r<4?`<button class="btn" data-act="ievo" data-id="${it.id}" ${M.meta.dust>=ec[0]&&M.meta.core>=ec[1]?'':'disabled'}>Tiến hoá thành ${RAR[it.r+1]} · ${ec[0]} Bụi đá, ${ec[1]} Lõi</button>`:'<p class="dim">Đã đạt phẩm chất và cấp cao nhất.</p>'}
   ${it.fx?`<button class="btn" data-act="ireroll" data-id="${it.id}" ${M.meta.dust>=disc(6)?'':'disabled'}>Tẩy luyện hiệu ứng · ${disc(6)} Bụi đá</button>`:''}
   <button class="btn" data-act="ilock" data-id="${it.id}">${it.lock?'Mở khóa':'Khóa (không phân giải nhầm)'}</button>
-  <button class="btn" data-act="iscrap" data-id="${it.id}" ${it.lock?'disabled':''}>Phân giải · +${scrapVal(it)} Bụi đá${it.r>=3?', +1 Lõi':''}</button><button class="btn" data-act="close">Đóng</button>`)},
- equip(d){const it=M.meta.inv.find(i=>i.id===+d.id),sl=BASE[it.b][1];M.meta.eq[sl]=M.meta.eq[sl]===it.id?null:it.id;if(it.r>=4&&M.meta.eq[sl])ach('gear5');save();sfx('coin');modal('');render()},
+  <button class="btn" data-act="iscrap" data-id="${it.id}" ${it.lock?'disabled':''}>Phân giải · +${scrapVal(it)} Bụi đá${it.r>=3?', +1 Lõi':''}</button><button class="btn" data-act="close">Đóng</button>`);paint()},
+ equip(d){const it=M.meta.inv.find(i=>i.id===+d.id),sl=BASE[it.b][1];HT=scr==='hero'?'gear':HT;M.meta.eq[sl]=M.meta.eq[sl]===it.id?null:it.id;if(it.r>=4&&M.meta.eq[sl])ach('gear5');save();sfx('coin');modal('');render()},
  iup(d){const it=M.meta.inv.find(i=>i.id===+d.id),c=upCost(it);if(it.l>=5||M.meta.dust<c)return;M.meta.dust-=c;it.l++;xp('smith',4);save();sfx('carve');render();A.item(d);fx('flash','',300)},
  ievo(d){const it=M.meta.inv.find(i=>i.id===+d.id),c=evoCost(it);if(it.l<5||it.r>=4||M.meta.dust<c[0]||M.meta.core<c[1])return;M.meta.dust-=c[0];M.meta.core-=c[1];const k=RM[it.r+1]/RM[it.r];for(const s in it.s)it.s[s]=Math.round(it.s[s]*k*1.15);it.r++;it.l=0;if(it.r>=2&&!it.set)it.set=pick(Object.keys(SETS));if(it.r>=3&&!it.fx)it.fx=pick(Object.keys(IFX));if(it.r>=4&&Object.values(M.meta.eq).includes(it.id))ach('gear5');save();sfx('statue');render();A.item(d);fx('flash','',420);banner('TIẾN HOÁ')},
  ilock(d){const it=M.meta.inv.find(i=>i.id===+d.id);it.lock=it.lock?0:1;save();sfx('tick');render();A.item(d)},
  ireroll(d){const it=M.meta.inv.find(i=>i.id===+d.id),c=disc(6);if(!it.fx||M.meta.dust<c)return;M.meta.dust-=c;it.fx=pick(Object.keys(IFX).filter(f=>f!==it.fx));xp('smith',6);save();sfx('carve');render();A.item(d);fx('flash','',300)},
  forge(d){const c=forgeCost();if(M.meta.dust<c||M.meta.inv.length>=INVMAX)return;M.meta.dust-=c;const it=giveItem(forgeIl(),0,d.k);xp('smith',8);save();sfx('statue');render();A.item({id:it.id});fx('flash','',300)},
  iscrap(d){const i=M.meta.inv.findIndex(x=>x.id===+d.id);if(i<0)return;const it=M.meta.inv[i];if(it.lock)return;M.meta.dust+=scrapVal(it);if(it.r>=3)M.meta.core++;for(const k in M.meta.eq)if(M.meta.eq[k]===it.id)M.meta.eq[k]=null;M.meta.inv.splice(i,1);save();sfx('kill');modal('');render()},
- scrapall(){let n=0;M.meta.inv=M.meta.inv.filter(it=>{if(it.r===0&&!it.lock&&!Object.values(M.meta.eq).includes(it.id)){n+=scrapVal(it);return false}return true});M.meta.dust+=n;save();sfx('kill');toast('+'+n+' Bụi đá');render()},gallery(){go('gallery')},beasts(){go('beasts')},carry(d){M.meta.carry=M.meta.carry===d.k?null:d.k;save();sfx('coin');render()},
+ scrapall(d){const mr=+(d&&d.r)||0;let n=0;M.meta.inv=M.meta.inv.filter(it=>{if(it.r<=mr&&!it.lock&&!Object.values(M.meta.eq).includes(it.id)){n+=scrapVal(it);return false}return true});M.meta.dust+=n;save();sfx('kill');toast('+'+n+' Bụi đá');render()},
  daily(){if(M.run)modal(`<h2>Bắt đầu thử thách?</h2><p>Chuyến đang dở sẽ bị thay bằng thử thách hôm nay.</p><button class="btn" data-act="daily2">Bắt đầu thử thách</button><button class="btn inv" data-act="close">Giữ chuyến đang dở</button>`);else A.daily2()},
  daily2(){modal('');const d=dailyPlan();newRun(d.cls,d)},cont(){R=M.run=Object.assign({mat:0,armor:0,fed:0,grind:0,act:0,bosses:0,cls:'sculptor',mod:null,daily:null,asc:0},M.run);P=null;go(R.step>=10?'descend':'map')},home(){modal('');go('title')},
  layout(d){M.set.layout=d.k;save();sfx('tick');modal('');render()},
