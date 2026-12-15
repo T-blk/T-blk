@@ -311,7 +311,7 @@ h1.lose{color:var(--red)}
 .statrow{display:flex;align-items:center;gap:8px;width:100%}
 .statrow .btn{width:44px;padding:6px 0;flex:none}
 .tabs{display:flex;gap:6px;width:100%}
-.tabs button{flex:1;padding:8px 2px;font-size:19px;min-width:0}
+.tabs button{flex:1;padding:8px 1px;font-size:17px;min-width:0}
 .tabs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .doll{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 .bag{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
@@ -330,6 +330,11 @@ h1.lose{color:var(--red)}
 .tile.r4{border-width:3px;animation:glow 1.6s ease-in-out infinite}
 .bst{position:absolute;right:4px;top:30px;font-style:normal;color:var(--jade);font-size:17px;line-height:1;text-shadow:1px 1px 0 var(--paper)}
 .card.no .bst{color:var(--dim)}
+.card.sp{border:3px double var(--gold)}
+.card.sp .nm{color:var(--gold)}.cards .card.sp{min-height:176px;padding-bottom:22px}
+.card .sart{width:40px;height:40px;align-self:center;flex:none}
+.cards .card.sel{box-shadow:0 0 0 3px var(--gold)}
+.bag .tile canvas[data-spr]{width:44px;height:44px}
 </style>
 </head>
 <body>
@@ -434,7 +439,7 @@ const C={
  dull:{n:'Làm cùn',t:'skl',c:1,tg:1,v:[4,7],d:v=>`Gây 2 Yếu. Nhận ${v} Giáp.`,p:(v,e)=>{e.weak+=2;blk(v)}},
  wall:{n:'Tường đá',t:'skl',c:1,v:[6,9],d:v=>`Nhận ${v} Giáp, thêm 3 cho mỗi tượng.`,p:v=>blk(v+3*B.statues.length)},
  call:{n:'Gọi trăng',t:'skl',c:1,cu:0,x:1,v:[0,0],d:()=>`Trăng sang pha kế tiếp. Tiêu hao.`,p:()=>{B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}},
- soul:{n:'Thổi hồn',t:'skl',c:1,v:[1,2],d:v=>`Kích hoạt mọi tượng ${v} lần.`,p:v=>{for(let i=0;i<v;i++){statues('guard');statues('muse');statues('wolf');statues('seer');statues('crane')}}},
+ soul:{n:'Thổi hồn',t:'skl',c:1,v:[1,2],d:v=>`Kích hoạt mọi tượng ${v} lần.`,p:v=>{for(let i=0;i<v;i++){ALLST.forEach(statues)}}},
  rough:{n:'Tạc thô',t:'crv',c:1,v:[5,7],d:v=>`Khắc ${v}.`,p:v=>carve(v)},
  fine:{n:'Tỉ mỉ',t:'crv',c:2,v:[6,9],d:v=>`Khắc ${v}. Nhận ${v} Giáp.`,p:v=>{carve(v);blk(v)}},
  moonlit:{n:'Nương trăng',t:'crv',c:1,v:[3,5],d:v=>`Khắc ${v}. Nếu Trăng tròn: +1 Năng lượng.`,p:v=>{if(B.phase===3)B.energy++;carve(v)}},
@@ -470,8 +475,26 @@ const C={
  comet:{n:'Sao băng',ch:5,t:'atk',c:3,tg:1,v:[24,32],cz:()=>B.phase===3,d:v=>`Gây ${v} sát thương. Giá 0 lúc Trăng tròn.`,p:(v,e)=>hit(e,v)},
  newmoon:{n:'Trăng ẩn',ch:5,t:'skl',c:1,v:[9,12],d:v=>`Nhận ${v} Giáp. Trăng non: nhận gấp đôi.`,p:v=>blk(B.phase===0?v*2:v)},
  zenith:{n:'Thiên đỉnh',ch:5,t:'pow',c:2,v:[2,3],d:v=>`Đầu mỗi lượt Trăng tròn: +${v} Lực.`,p:v=>{B.zen=(B.zen||0)+v}},
- moondust:{n:'Bụi trăng',ch:5,t:'crv',c:1,v:[4,6],d:v=>`Khắc ${v}. Trăng sang pha kế tiếp.`,p:v=>{carve(v);B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}}
+ moondust:{n:'Bụi trăng',ch:5,t:'crv',c:1,v:[4,6],d:v=>`Khắc ${v}. Trăng sang pha kế tiếp.`,p:v=>{carve(v);B.phase=(B.phase+1)%4;toast(PH[B.phase].n)}},
+ /* thẻ bí truyền: rơi từ trùm và tinh anh, mang vào trận lớn, mỗi trận dùng một lần */
+ sp_eclipse:{n:'Nhật thực',sp:1,src:'eclipse',t:'skl',c:1,x:1,v:[0,0],d:()=>`Gây ${spV('sp_eclipse',2,1)} Nứt và ${spV('sp_eclipse',2,1)} Yếu lên mọi kẻ địch.`,p:()=>{const n=spV('sp_eclipse',2,1);alive().forEach(e=>{e.vuln+=n;e.weak+=n})}},
+ sp_king:{n:'Vương miện vỡ',sp:1,src:'king',t:'atk',c:2,tg:1,x:1,v:[0,0],d:()=>`Gây ${spV('sp_king',20,6)} sát thương, bỏ qua Giáp.`,pv:()=>[spV('sp_king',20,6),1,1]},
+ sp_maw:{n:'Hố nuốt',sp:1,src:'maw',t:'atk',c:1,tg:1,x:1,v:[0,0],d:()=>`Gây sát thương bằng ${spV('sp_maw',10,3)}% máu tối đa của mục tiêu.`,pv:(v,e)=>[Math.round(e.max*spV('sp_maw',10,3)/100),1,1]},
+ sp_queen:{n:'Vỏ pha lê',sp:1,src:'queen',t:'skl',c:1,x:1,v:[0,0],d:()=>`Nhận ${spV('sp_queen',16,5)} Giáp.`,p:()=>blk(spV('sp_queen',16,5))},
+ sp_levi:{n:'Triều dâng',sp:1,src:'levi',t:'atk',c:2,tg:1,x:1,v:[0,0],d:()=>`Gây ${spV('sp_levi',8,2)} sát thương 3 lần. Hồi 6 máu.`,pv:()=>[spV('sp_levi',8,2),3],p:()=>heal(6)},
+ sp_lord:{n:'Nguyệt lệnh',sp:1,src:'lord',t:'skl',c:0,x:1,v:[0,0],d:()=>`Trăng thành Trăng tròn ngay. +${spLv('sp_lord')>=3?2:1} Năng lượng.`,p:()=>{B.phase=3;B.energy+=spLv('sp_lord')>=3?2:1;toast(PH[3].n)}},
+ sp_knight:{n:'Giáp gai',sp:1,src:'knight',t:'skl',c:1,x:1,v:[0,0],d:()=>`Nhận ${spV('sp_knight',10,3)} Giáp và 3 Gai đá đến hết trận.`,p:()=>{blk(spV('sp_knight',10,3));B.thorns+=3}},
+ sp_shade:{n:'Tay thợ cũ',sp:1,src:'shade',t:'crv',c:1,x:1,v:[0,0],d:()=>`Hoàn thành ngay khối đá đang tạc.${spLv('sp_shade')>1?' Nhận '+spV('sp_shade',0,4)+' Giáp.':''}`,p:()=>{if(spLv('sp_shade')>1)blk(spV('sp_shade',0,4));B.carve=Math.max(B.carve,B.need);carve(0)}},
+ sp_stoker:{n:'Lửa lò',sp:1,src:'stoker',t:'pow',c:1,v:[0,0],d:()=>`+${spV('sp_stoker',3,1)} Lực đến hết trận.`,p:()=>{B.str+=spV('sp_stoker',3,1)}},
+ sp_mirror:{n:'Gương soi',sp:1,src:'mirror',t:'skl',c:0,x:1,v:[0,0],d:()=>`Rút ${spV('sp_mirror',3,1)} lá.`,p:()=>draw(spV('sp_mirror',3,1))},
+ sp_warden:{n:'Thân hộ pháp',sp:1,src:'warden',t:'skl',c:1,x:1,v:[0,0],d:()=>`Nhận Giáp bằng ${spV('sp_warden',25,5)}% máu tối đa của bạn.`,p:()=>{B.block+=Math.round(R.max*spV('sp_warden',25,5)/100)}},
+ sp_sentinel:{n:'Lệnh gác đỉnh',sp:1,src:'sentinel',t:'skl',c:1,x:1,v:[0,0],d:()=>`Kích hoạt mọi tượng ${spV('sp_sentinel',2,1)} lần.`,p:()=>{for(let i=0;i<spV('sp_sentinel',2,1);i++)ALLST.forEach(statues)}}
 };
+const SPIDS=Object.keys(C).filter(i=>C[i].sp),SPL=[1,3,6,10],ALLST=['guard','muse','wolf','seer','crane','lamp'];
+const spN=id=>(M.meta.sp||{})[id]||0,spLv=id=>{const n=spN(id);let l=0;while(l<4&&n>=SPL[l])l++;return l},spV=(id,a,b)=>a+b*(Math.max(1,spLv(id))-1);
+const spSlots=()=>charLv().l>=15?3:2,spEq=()=>(M.meta.spEq||[]).filter(id=>spN(id)>0).slice(0,spSlots());
+function spDrop(eid){const id='sp_'+eid;if(!C[id])return null;const n=spN(id),boss=E[eid].boss;if(Math.random()>=(n?(boss?.4:.2):(boss?1:.5)))return null;M.meta.sp=M.meta.sp||{};M.meta.sp[id]=n+1;setTimeout(()=>sfx('level'),500);return id}
+function spNote(id){return id?`<div class="lootbox"><span style="color:var(--gold)">Thẻ bí truyền${spN(id)===1?' mới':''}: ${C[id].n} · cấp ${spLv(id)}${spN(id)>1?' ('+spN(id)+' bản)':''}</span><div class="cards">${cardH({id})}</div></div>`:''}
 const STARTER=['strike','guard','sketch'];
 const LOCK={soul:15,echo:20,call:30,moonblade:40,opus:50};
 const SK={
@@ -479,7 +502,10 @@ const SK={
  guard:{n:'Hộ vệ',d:q=>`Đầu lượt: nhận ${4*q} Giáp.`},
  muse:{n:'Nàng thơ',d:q=>`Đầu lượt: rút thêm ${q} lá.`},
  crane:{n:'Hạc đá',lock:60,d:q=>`Cuối lượt: hồi ${2*q} máu.`},
- seer:{n:'Cú tiên tri',lock:120,d:q=>`Đầu lượt: gây ${q} Nứt lên một kẻ địch.`}};
+ seer:{n:'Cú tiên tri',lock:120,d:q=>`Đầu lượt: gây ${q} Nứt lên một kẻ địch.`},
+ lamp:{n:'Đèn đá',lock:40,d:q=>`Đầu lượt: Khắc ${2*q}.`},
+ bear:{n:'Gấu đá',lock:200,d:q=>`Đòn đánh của bạn +${q} sát thương.`},
+ hare:{n:'Thỏ ngọc',lock:300,d:q=>`Đầu lượt Trăng tròn: +${q} Năng lượng.`}};
 /* ============ trời đêm: điều kiện ngẫu nhiên của trận ============ */
 const SKY={blood:['Trăng máu','Mọi sát thương, của bạn lẫn kẻ địch, tăng 25%.'],fog:['Sương mù','Ở các lượt chẵn, bạn không thấy ý định của kẻ địch.'],
  star:['Mưa sao','Đầu mỗi lượt, một lá trên tay có giá 0 trong lượt đó.'],bright:['Trăng tỏ','Trận này mở đầu ngay ở Trăng tròn.']};
@@ -536,7 +562,8 @@ const DQ={win:['Thắng 5 trận',5,'6 Bụi đá',()=>{M.meta.dust+=6}],art:['T
  elite:['Hạ 2 tinh anh',2,'8 Bụi đá',()=>{M.meta.dust+=8}],combo:['Đạt Nhịp 5 ba lần',3,'5 Bụi đá',()=>{M.meta.dust+=5}],floor:['Đi qua 12 tầng',12,'40 kinh nghiệm',()=>gainCx(40)]};
 function dqToday(){const t=ymd(new Date());if(!M.meta.dq||M.meta.dq.date!==t){const r=rng([...t].reduce((a,c)=>a*33+c.charCodeAt(0)|0,11)),ks=Object.keys(DQ);r();for(let i=ks.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}M.meta.dq={date:t,t:ks.slice(0,3).map(id=>({id,n:0}))}}return M.meta.dq}
 function dq(id,n){const D=dqToday(),q=D.t.find(x=>x.id===id);if(!q||q.done)return;q.n+=n||1;if(q.n<DQ[id][1])return;q.done=1;DQ[id][3]();const all=D.t.every(x=>x.done);if(all)M.meta.core++;setTimeout(()=>{toast('Xong việc hôm nay: '+DQ[id][0]+' · '+DQ[id][2]+(all?' · xong cả ba: +1 Lõi':''));sfx('level')},1300)}
-const GAL=[6,20],galN=k=>(M.meta.gal||{})[k]||0,galL=k=>galN(k)>=GAL[1]?2:galN(k)>=GAL[0]?1:0;
+const GAL=[6,20,45],galN=k=>(M.meta.gal||{})[k]||0,galL=k=>GAL.filter(g=>galN(k)>=g).length;
+const carrySlots=()=>Object.keys(SK).filter(k=>galL(k)>0).length>=3?2:1,carried=()=>{if(!M.meta.carries)M.meta.carries=M.meta.carry?[M.meta.carry]:[];return M.meta.carries.filter(k=>galL(k)>0).slice(0,carrySlots())};
 function newQuests(){R.quest=null;R.qo=shuffle(Object.keys(QUEST)).slice(0,2)}
 function qp(id,n){const q=R&&R.quest;if(!q||q.id!==id||q.done)return;q.n+=n||1;if(q.n>=QUEST[id][1]){q.done=1;R.qdone=(R.qdone||0)+1;QUEST[id][3]();toast('Xong đơn hàng: '+QUEST[id][2]);sfx('level');if(R.qdone>=3)ach('quest3')}}
 const E={
@@ -853,11 +880,14 @@ const SPR={
  p_wander(){p(16,0,23,10,9,10);p(10,9,22,9,26,30,6,30);l(28,6,28,31,1.6);e(28,4,3.2,3.2);K(()=>{e(29.4,3.2,2.5,2.5);e(16,8,3,2.8);p(8,30,11,25,14,30);p(18,30,21,25,24,30)});Mi(()=>e(14.8,8,.75,.75))},
  s_crane(){ped();e(14,19,5.5,4);l(18,17,20,7,2);e(20.5,6,2.2,2.2);l(22,6,28,7.5,1.3);l(13,22,13,25,1.2);l(16,22,16,25,1.2);p(9,18,4,22,10,21);K(()=>{l(11,18.5,17,19.5,1);e(21,5.6,.6,.6)})},
  s_seer(){ped();e(16,16,6.5,8.5);Mi(()=>p(10.5,6,14,10,10,12));K(()=>{Mi(()=>e(13.3,13,2.1,2.1));p(15,15.5,17,15.5,16,18.5);l(13,21,15,22,1);l(17,22,19,21,1)});Mi(()=>e(13.3,13,.8,.8))},
+ s_lamp(){ped();r(12.5,11,7,13);p(10.5,11,21.5,11,16,5.5);r(15,2.5,2,3.5);K(()=>{r(14.5,14,3,7)});r(15.5,16,1,3)},
+ s_bear(){ped();e(16,18,7.5,7.5);e(16,8.5,5.2,4.6);Mi(()=>e(12,4.6,1.9,1.9));K(()=>{Mi(()=>e(14.2,8,.8,.8));e(16,10.6,1.3,.9);l(13,18,19,18,1)})},
+ s_hare(){ped();Mi(()=>e(14,5.5,1.6,4.8));e(16,13,4.2,3.6);e(16,20.5,5.8,5);e(21.5,22,1.8,1.8);K(()=>{Mi(()=>e(14.6,12.6,.7,.8));r(15.5,14.5,1,1.2)})},
  s_muse(){ped();e(16,6,3.4,3.4);p(13,10,19,10,23,25,9,25);Mi(()=>{l(13,11,8,4,1.6);l(12.5,6,11,12,1.4)});e(7,2.5,1.2,1.2);e(25,2.5,1.2,1.2);K(()=>{l(16,14,13,25,1);l(16,14,19,25,1)})}
 };
 
 /* ============ lượt chơi ============ */
-function pool(){return Object.keys(C).filter(i=>!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame&&(C[i].ch||0)<=(R?R.act:9))}
+function pool(){return Object.keys(C).filter(i=>!C[i].sp&&!STARTER.includes(i)&&(LOCK[i]||0)<=M.meta.fame&&(C[i].ch||0)<=(R?R.act:9))}
 function seen(id){if(!M.meta.seen.includes(id))M.meta.seen.push(id)}
 function gain(id,up){R.deck.push({id,up:up?1:0});seen(id)}
 function newRelic(){const a=relPool();if(!a.length)return null;const r=pick(a);R.relics.push(r);if(r==='pouch'){R.max+=10;R.hp+=10}return r}
@@ -889,12 +919,12 @@ const alive=()=>B.enemies.filter(e=>e.hp>0);
 function startBattle(kind){const set=[...enc(kind)],sky=kind!=='grind'&&R.act>=1&&Math.random()<.4?pick(Object.keys(SKY)):null;
  if(kind==='battle'&&set.length<3&&Math.random()<.1)set.push('thief');
  B={kind,sky,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0)));return{id,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
-   draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor+(hasFx('guard')?4:0),str:R.fed+(R.relics.includes('whet')?1:0)+(R.cls==='smith'?1:0)+(setN('wolf')>=2?1:0),weak:0,vuln:0,
-   phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:0,need:(R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10)-(setN('stone')>=3?2:0),statues:(kind==='elite'||kind==='boss')&&M.meta.carry&&galL(M.meta.carry)?[{k:M.meta.carry,q:galL(M.meta.carry)}]:[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:hasFx('thorn')?2:0,ward:0,nextE:0};
+   draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))).concat(kind==='elite'||kind==='boss'?spEq().map((id,i)=>({id,up:0,u:900+i})):[]),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor+(hasFx('guard')?4:0),str:R.fed+(R.relics.includes('whet')?1:0)+(R.cls==='smith'?1:0)+(setN('wolf')>=2?1:0),weak:0,vuln:0,
+   phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:0,need:(R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10)-(setN('stone')>=3?2:0),statues:kind==='elite'||kind==='boss'?carried().map(k=>({k,q:galL(k)})):[],patience:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:hasFx('thorn')?2:0,ward:0,nextE:0};
  R.fed=0;scr='battle';startTurn()}
 function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
 function eDmg(e,v){let d=v+e.str;if(B.sky==='blood')d*=1.25;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
-function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3)+SB('atk');if(B.sky==='blood')d*=1.25;if(B.weak)d*=.75;if(e.vuln&&R.relics.includes('lens'))d+=2;if(B.phase===3)d*=R.relics.includes('halo')?2:1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
+function pDmg(e,v){let d=v+B.str+Math.floor(lv('atk')/3)+SB('atk')+B.statues.reduce((a,x)=>a+(x.k==='bear'?x.q:0),0);if(B.sky==='blood')d*=1.25;if(B.weak)d*=.75;if(e.vuln&&R.relics.includes('lens'))d+=2;if(B.phase===3)d*=R.relics.includes('halo')?2:1.5;if(e.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
 function raw(e,d,pi){const a=pi?0:Math.min(e.block,d),was=e.hp>0;e.block-=a;e.hp=Math.max(0,e.hp-(d-a));e.fl=1;e.pop=(e.pop||0)+(d-a);if(was&&e.boss&&!e.rage&&e.hp>0&&e.hp*2<=e.max){e.rage=1;const rg=R.act>=3?2:1;e.str+=rg;banner('CUỒNG NỘ',1);sfx('ehit');toast(e.n+' nổi cuồng nộ: +'+rg+' Lực')}if(was&&e.hp<=0){M.meta.kills=M.meta.kills||{};M.meta.kills[e.id]=(M.meta.kills[e.id]||0)+1;if(e.id==='thief')B.thief=1;if(hasFx('vamp'))heal(2);if(setN('wolf')>=3&&B.hand)draw(1);sfx('kill');if(R.relics.includes('fang'))B.energy++}}
 function prev(c,e){const d=C[c.id],v=d.v[c.up?1:0],[b,h,pi]=d.pv?d.pv(v,e,B.combo+1):[v,d.h||1];let bl=pi?0:e.block,t=0;for(let j=0;j<h;j++){const dm=pDmg(e,b),a=Math.min(bl,dm);bl-=a;t+=dm-a}return t*(B.echo?2:1)}
 function hit(e,v,pi){if(!e||e.hp<=0)return;const dm=pDmg(e,v);if(dm>=40)ach('big40');raw(e,dm,pi);if(e.mod==='spiky'&&R.hp>1){R.hp--;B.ppop=(B.ppop||0)+1;B.lost=(B.lost||0)+1}sfx('hit')}
@@ -904,11 +934,11 @@ function carve(n){n+=(R.relics.includes('chisel')?1:0)+Math.floor(lv('crv')/4)+S
  if(B.carve>=B.need&&!B.pending){B.carve-=B.need;B.need+=4;B.pending=B.phase===3?2:1}}
 function statues(kind){B.statues.filter(s=>s.k===kind).forEach(s=>{
  if(kind==='guard')blk(4*s.q);if(kind==='muse')draw(s.q);
- if(kind==='crane')heal(2*s.q);if(kind==='seer'){const a=alive();if(a.length)pick(a).vuln+=s.q}
+ if(kind==='crane')heal(2*s.q);if(kind==='lamp')carve(2*s.q);if(kind==='hare'&&B.phase===3)B.energy+=s.q;if(kind==='seer'){const a=alive();if(a.length)pick(a).vuln+=s.q}
  if(kind==='wolf'){const a=alive();if(a.length)raw(pick(a),4*s.q)}})}
 function startTurn(){B.turn++;B.phfl=1;B.phase=(B.phase+1)%(R.mod==='dark'?3:4);sfx(B.phase===3?'full':'turn');B.block=B.turn===1?B.block:R.relics.includes('thread')?B.block>>1:0;B.combo=0;B.energy=maxE()+B.nextE+(B.turn===1&&R.relics.includes('lantern')?1:0)+(B.phase===3&&setN('moon')>=3?1:0)+(B.phase===3&&R.cls==='wander'?1:0);
  banner(B.turn===1?(B.kind==='boss'?'TRÙM':B.kind==='elite'?'TINH ANH':'GIAO CHIẾN'):'LƯỢT '+B.turn,B.turn===1&&B.kind!=='battle'&&B.kind!=='grind');
- B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.phase===3&&setN('moon')>=2)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===0&&R.relics.includes('veil'))blk(6);if(B.phase===3&&B.zen)B.str+=B.zen;if(R.relics.includes('kelp')){if(B.weak)B.weak--;if(B.vuln)B.vuln--}if(B.turn===1){if(B.kind==='elite'&&R.act>=1){const e=B.enemies[0],k=pick(Object.keys(EMOD));e.mod=k;e.n+=' '+EMOD[k][0];if(k==='tough'){e.max=Math.round(e.max*1.3);e.hp=e.max}if(k==='fierce')e.str+=2;B.emsg='Tinh anh biến dị · '+EMOD[k][0]+': '+EMOD[k][1]}{const tm=[B.emsg,B.sky&&SKY[B.sky][0]+': '+SKY[B.sky][1]].filter(Boolean);if(tm.length)toast(tm.join(' | '))}if(R.relics.includes('vein'))carve(4);if(R.relics.includes('glass'))B.echo=1}if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');statues('seer');[...B.hand,...B.draw,...B.disc].forEach(c=>{c.z=0});draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.turn===1&&hasFx('draw')?1:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');if(B.sky==='star'&&B.hand.length){const c=pick(B.hand.filter(c=>C[c.id].c>0));if(c)c.z=1}
+ B.nextE=0;B.free=B.phase===0;if(B.phase===1)blk(3);if(B.phase===3&&setN('moon')>=2)blk(3);if(B.ward)blk(B.ward*(B.phase===3?2:1));if(B.phase===0&&R.relics.includes('veil'))blk(6);if(B.phase===3&&B.zen)B.str+=B.zen;if(R.relics.includes('kelp')){if(B.weak)B.weak--;if(B.vuln)B.vuln--}if(B.turn===1){if(B.kind==='elite'&&R.act>=1){const e=B.enemies[0],k=pick(Object.keys(EMOD));e.mod=k;e.n+=' '+EMOD[k][0];if(k==='tough'){e.max=Math.round(e.max*1.3);e.hp=e.max}if(k==='fierce')e.str+=2;B.emsg='Tinh anh biến dị · '+EMOD[k][0]+': '+EMOD[k][1]}{const tm=[B.emsg,B.sky&&SKY[B.sky][0]+': '+SKY[B.sky][1]].filter(Boolean);if(tm.length)toast(tm.join(' | '))}if(R.relics.includes('vein'))carve(4);if(R.relics.includes('glass'))B.echo=1}if(B.phase===3&&R.relics.includes('moss'))heal(2);statues('guard');statues('seer');statues('hare');statues('lamp');[...B.hand,...B.draw,...B.disc].forEach(c=>{c.z=0});draw((B.phase===2?6:5)+(B.turn===1&&R.relics.includes('owl')?2:0)+(B.turn===1&&hasFx('draw')?1:0)+(B.phase===0&&R.relics.includes('ink')?1:0)+(B.phase===3&&R.cls==='wander'?1:0));statues('muse');if(B.sky==='star'&&B.hand.length){const c=pick(B.hand.filter(c=>C[c.id].c>0));if(c)c.z=1}
  if(B.turn===1&&R.relics.includes('anvil')){const c=pick(B.hand.filter(c=>!c.up));if(c)c.up=1}B.sel=-1;B.busy=false;render()}
 function costOf(c){const d=C[c.id];if(c.z)return 0;if(d.cz&&B&&d.cz())return 0;if(d.t==='skl'&&B.free)return 0;return c.up&&d.cu!=null?d.cu:d.c}
 function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
@@ -928,9 +958,9 @@ function checkWin(){if(alive().length||B.pending)return false;
  if(B.kind!=='grind'&&!B.lost)qp('clean');if(B.kind==='elite'){qp('elite');dq('elite')}if(B.kind!=='grind')dq('win');if(B.kind==='boss')dq('boss');
  if(B.kind!=='battle'&&B.kind!=='grind'&&!B.lost)ach('flawless');
  if(B.kind!=='battle'&&B.kind!=='grind'&&R.relics.includes('chalice')){R.max+=5;R.hp+=5}
- if(B.kind==='boss'){ach('boss1');if(B.enemies[0].id==='lord')ach('lord');R.bosses++;P={boss:B.enemies[0].n,relic:newRelic(),loot:dropLoot('boss')};gainCx((8+4*R.act)*4);if(hasFx('gold'))R.gold+=5;R.step=10;B=null;M.run=R;save();go('descend');return true}
+ if(B.kind==='boss'){ach('boss1');if(B.enemies[0].id==='lord')ach('lord');R.bosses++;P={boss:B.enemies[0].n,relic:newRelic(),loot:dropLoot('boss'),sp:spDrop(B.enemies[0].id)};gainCx((8+4*R.act)*4);if(hasFx('gold'))R.gold+=5;R.step=10;B=null;M.run=R;save();go('descend');return true}
  const ids=shuffle(pool()).slice(0,3);ids.forEach(seen);
- R.reward={gold:((B.kind==='elite'?35:14)+rnd(10))*(R.mod==='blood'?2:1)+(R.relics.includes('coin')?8:0),cards:ids,relic:B.kind==='elite'?newRelic():null,mat:B.kind==='elite'?2:1};R.reward.gold=Math.round(R.reward.gold*(1+ST('luk')/100))+(hasFx('gold')?5:0);R.reward.loot=dropLoot(B.kind);if(B.thief){R.reward.gold+=30;R.reward.loot2=giveItem(R.act+1+Math.floor((R.asc||0)/3),2)}gainCx((8+4*R.act)*(B.kind==='elite'?2:1));R.gold+=R.reward.gold;R.mat+=R.reward.mat;B=null;go('reward');return true}
+ R.reward={gold:((B.kind==='elite'?35:14)+rnd(10))*(R.mod==='blood'?2:1)+(R.relics.includes('coin')?8:0),cards:ids,relic:B.kind==='elite'?newRelic():null,mat:B.kind==='elite'?2:1};R.reward.gold=Math.round(R.reward.gold*(1+ST('luk')/100))+(hasFx('gold')?5:0);R.reward.loot=dropLoot(B.kind);if(B.kind==='elite')R.reward.sp=spDrop(B.enemies[0].id);if(B.thief){R.reward.gold+=30;R.reward.loot2=giveItem(R.act+1+Math.floor((R.asc||0)/3),2)}gainCx((8+4*R.act)*(B.kind==='elite'?2:1));R.gold+=R.reward.gold;R.mat+=R.reward.mat;B=null;go('reward');return true}
 async function endTurn(){if(B.busy||B.pending)return;B.busy=true;B.sel=-1;sfx('tick');
  if(B.patience)carve(B.patience);
  if(B.pending){B.busy=false;B.resume=true;render();return}
@@ -960,7 +990,7 @@ function hurt(){sfx('hurt');for(const[e,c]of[[$('#hurt'),'on'],[$('#app'),'quake
 const BLKC=['guard','stance','dull','wall','parry','reserve','facet','newmoon'],NOCRV=['fine','geode'];
 function cardBonus(c){const d=C[c.id];if(!R)return 0;return d.t==='atk'?(B?B.str:0)+Math.floor(lv('atk')/3)+SB('atk'):BLKC.includes(c.id)?Math.floor(lv('def')/3)+SB('def'):d.t==='crv'&&!NOCRV.includes(c.id)?(R.relics.includes('chisel')?1:0)+Math.floor(lv('crv')/4)+SB('crv'):0}
 function cardH(c,attr='',extra='',cls=''){const d=C[c.id],bn=cardBonus(c),v=d.v[c.up?1:0]+bn,cost=B&&attr.includes('hand')?costOf(c):(c.up&&d.cu!=null?d.cu:d.c);
- return`<button class="card t-${d.t} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="16" height="16"></canvas></span><canvas class="art" data-art="${c.id}" width="32" height="20"></canvas>
+ return`<button class="card t-${d.t} ${d.sp?'sp':''} ${cls}" ${attr}><span class="hd"><b class="cost">${cost}</b><canvas class="ico" data-ico="${d.t}" width="16" height="16"></canvas></span>${d.sp?`<canvas class="sart" data-spr="${d.src}" width="32" height="32"></canvas>`:`<canvas class="art" data-art="${c.id}" width="32" height="20"></canvas>`}
  <span class="nm">${d.n}${c.up?'+':''}</span><span class="ds">${d.d(v)}</span>${bn>0?`<i class="bst">+${bn}</i>`:''}${extra}</button>`}
 function topBar(){return`<div class="bar"><span class="${R.hp<=R.max*.3?'low':''}">Máu ${Math.max(0,R.hp)}/${R.max}</span><span class="gold">Vàng ${R.gold}</span><span>Tầng ${R.act*10+Math.min(10,R.step+1)}</span><button data-act="menu" aria-label="Trình đơn">≡</button></div>`}
 function layPicker(){const L=[['fan','A · Xòe quạt'],['strip','B · Dải vuốt'],['grid','C · Lưới']];
@@ -1016,11 +1046,11 @@ battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.ha
   <button class="btn inv ${B.hand.some(playable)?'':'pulse'}" data-act="end" ${B.busy||B.pending?'disabled':''}>Hết lượt</button>
   <button data-act="pile" data-k="disc" style="min-height:40px;padding:0 8px">Bỏ ${B.disc.length}</button></div>`},
 reward(){const w=R.reward;return topBar()+`<div class="scroll col"><h2>Thắng trận</h2><p>Nhặt được ${w.gold} vàng và ${w.mat||0} vật liệu.${w.relic?` Nhận bùa <b style="font-weight:400">${RL[w.relic].n}</b>: ${RL[w.relic].d}`:''}</p>
- ${lootH(w.loot&&M.meta.inv.find(i=>i.id===w.loot.id)||(w.loot&&w.loot.full?w.loot:null))}${w.loot2?'<p>Túi của Kẻ trộm bụi sao rơi lại:</p>'+lootH(M.meta.inv.find(i=>i.id===w.loot2.id)||(w.loot2.full?w.loot2:null)):''}
+ ${lootH(w.loot&&M.meta.inv.find(i=>i.id===w.loot.id)||(w.loot&&w.loot.full?w.loot:null))}${spNote(w.sp)}${w.loot2?'<p>Túi của Kẻ trộm bụi sao rơi lại:</p>'+lootH(M.meta.inv.find(i=>i.id===w.loot2.id)||(w.loot2.full?w.loot2:null)):''}
  <p class="dim">Chọn một lá thêm vào bộ bài:</p><div class="cards">${w.cards.map((id,i)=>cardH({id},`data-act="take" data-i="${i}"`)).join('')}</div>
  <button class="btn" data-act="skip">Không lấy lá nào</button></div>`},
 descend(){const n=R.act+1;return topBar()+`<div class="scroll col"><h2>${P&&P.boss?'Hạ gục '+P.boss:'Cửa hầm xuống sâu'}</h2>
- ${P&&P.relic?`<p>Nhận bùa ${RL[P.relic].n}: ${RL[P.relic].d}</p>`:''}${P&&P.loot?lootH(M.meta.inv.find(i=>i.id===P.loot.id)||(P.loot.full?P.loot:null))+'<p class="dim">Trùm để lại thêm 1 Lõi tinh thể và 3 Bụi đá.</p>':''}
+ ${P&&P.relic?`<p>Nhận bùa ${RL[P.relic].n}: ${RL[P.relic].d}</p>`:''}${P&&P.loot?lootH(M.meta.inv.find(i=>i.id===P.loot.id)||(P.loot.full?P.loot:null))+'<p class="dim">Trùm để lại thêm 1 Lõi tinh thể và 3 Bụi đá.</p>':''}${P?spNote(P.sp):''}
  <p class="dim">Bạn đã hạ ${R.bosses} trùm. Trở về bây giờ thì nhận thêm ${30*R.bosses} Danh vọng. Gục ngã ở dưới sâu thì mất phần thưởng đó.</p>
  <button class="node" data-act="descend"><b>Xuống chương ${n+1} · ${chName(n)}</b><span class="dim">Hồi ${Math.floor(R.max*.3)} máu rồi đi tiếp. Kẻ địch ở đó dai hơn và đánh đau hơn.</span></button>
  <button class="node" data-act="gohome"><b>Trở về với vinh quang</b><span class="dim">Kết thúc chuyến đi, tính là một lần thắng.</span></button></div>`},
@@ -1033,9 +1063,15 @@ hero(){const c=charLv(),fr=ptsFree(),all=[...M.meta.inv].sort((a,b)=>b.r-a.r||ip
  return`<div class="bar"><span>Nhân vật · cấp ${c.l}</span><button data-act="heroback">Đóng</button></div><div class="scroll col">
  <div class="row" style="justify-content:space-between;align-items:flex-end"><span style="font-size:26px;color:var(--gold)">Lực chiến ${cpow()}</span><span class="dim">${c.l>=LVMAX?'cấp tối đa':'kinh nghiệm '+c.x+'/'+c.n}</span></div>
  <span class="hpb" style="width:100%"><i style="width:${c.l>=LVMAX?100:100*c.x/c.n}%;background:var(--gold)"></i></span>
- <div class="tabs">${tab('stat','Chỉ số'+(fr>0?' ●':''))}${tab('gear','Trang bị'+(all.some(i=>i.nw)?' ●':''))}${tab('forge','Lò rèn')}</div>
+ <div class="tabs">${tab('stat','Chỉ số'+(fr>0?' ●':''))}${tab('gear','Trang bị'+(all.some(i=>i.nw)?' ●':''))}${tab('load','Mang theo')}${tab('forge','Lò rèn')}</div>
  ${HT==='stat'?`<div class="row" style="justify-content:space-between"><b style="font-weight:400;color:var(--gold)">Điểm còn: ${fr}</b><span class="row" style="gap:6px"><button class="btn" data-act="stathelp">?</button><button class="btn" data-act="ptreset" ${ptsUsed()?'':'disabled'}>Rút hết</button></span></div>
  ${Object.keys(STAT).map(k=>{const v=ST(k),a=M.meta.pts[k]||0,td=STAT[k][1]>1,b=SB(k),lo=td?thr(b):0,hi=td?thr(b+1):0;return`<div class="statrow"><span class="col" style="gap:4px;flex:1;min-width:0"><span class="row" style="justify-content:space-between;gap:6px"><span style="font-size:24px">${STAT[k][0]} ${v}</span><span style="color:var(--${b>0?'jade':'dim'})">${k==='atk'?'đòn +'+b:k==='def'?'Giáp +'+b:k==='crv'?'Khắc +'+b:k==='hp'?'máu +'+b:'vàng +'+b+'%'}</span></span>${td?`<span class="hpb" style="width:100%;height:8px"><i style="width:${100*(v-lo)/(hi-lo)}%;background:var(--moon)"></i></span>`:''}</span><button class="btn" data-act="pt" data-k="${k}" data-d="-1" ${a>0?'':'disabled'}>−</button><button class="btn" data-act="pt" data-k="${k}" data-d="1" ${fr>0?'':'disabled'}>+</button></div>`}).join('')}`
+ :HT==='load'?`<div class="row" style="justify-content:space-between"><h2>Thẻ bí truyền ${spEq().length}/${spSlots()}</h2><span class="dim">có ${SPIDS.filter(i=>spN(i)).length}/${SPIDS.length}</span></div>
+ <p class="dim" style="font-size:17px">Rơi từ trùm và tinh anh. Thẻ đang mang vào tay ngay lượt đầu ở trận tinh anh và trùm, mỗi trận dùng một lần.${spSlots()<3?' Ô thứ ba mở ở cấp 15.':''}</p>
+ <div class="cards">${SPIDS.map(id=>spN(id)?cardH({id},`data-act="spq" data-id="${id}"`,`<span class="price">${spEq().includes(id)?'đang mang':'cấp '+spLv(id)+(spLv(id)<4?' · '+spN(id)+'/'+SPL[spLv(id)]:'')}</span>`,spEq().includes(id)?'sel':''):`<button class="card lock" disabled><span class="nm">Chưa có</span><span class="ds">Rơi từ ${E[C[id].src].n}</span></button>`).join('')}</div>
+ <div class="rule"></div><h2>Tượng mang theo ${carried().length}/${carrySlots()}</h2>
+ ${Object.keys(SK).some(k=>galL(k)>0)?`<div class="bag">${Object.keys(SK).filter(k=>galL(k)>0).map(k=>`<button class="tile ${carried().includes(k)?'r4':'r0'}" data-act="carry" data-k="${k}"><canvas data-spr="s_${k}" width="32" height="32"></canvas><span>${SK[k].n}</span><span class="pw">hạng ${galL(k)}${carried().includes(k)?' ■':''}</span></button>`).join('')}</div>`:'<p class="dim">Tạc đủ 6 tượng cùng một loại thì loại đó mang theo được.</p>'}
+ <button class="btn" data-act="gallery">Phòng tượng: xem cả ${Object.keys(SK).length} loại</button>`
  :HT==='gear'?`<div class="doll">${Object.keys(SLOT).map(k=>{const it=M.meta.inv.find(i=>i.id===M.meta.eq[k]);return it?tileH(it,1):`<div class="tile none big">${SLOT[k]}<br>trống</div>`}).join('')}</div>
  ${Object.keys(SETS).filter(k=>setN(k)>=2).map(k=>`<p style="color:var(--moon)">Bộ ${SETS[k][0]} ${setN(k)}/3: ${SETS[k][1]}${setN(k)>=3?' '+SETS[k][2]:''}</p>`).join('')}
  <h2>Túi đồ ${all.length}/${INVMAX}</h2>
@@ -1049,8 +1085,8 @@ hero(){const c=charLv(),fr=ptsFree(),all=[...M.meta.inv].sort((a,b)=>b.r-a.r||ip
  <p class="dim" style="font-size:17px">Món đang mặc và món đã khóa được giữ lại. Tay nghề Rèn đang giảm ${4*lv('smith')}% chi phí.</p>`}
  </div>`},
 gallery(){return`<div class="bar"><span>Phòng tượng</span><button data-act="home">Đóng</button></div><div class="scroll col">
- <p class="dim">Mỗi bức tượng bạn tạc trong các chuyến đi đều được ghi lại ở đây. Tạc đủ ${GAL[0]} tượng một loại thì loại đó lên hạng 1, đủ ${GAL[1]} thì lên hạng 2. Chọn một loại đã có hạng làm tượng hộ mệnh: nó đứng sẵn trên bệ ở mọi trận tinh anh và trùm, với bậc bằng hạng.</p>
- ${Object.keys(SK).map(k=>{const n=galN(k),l=galL(k),lk=(SK[k].lock||0)>M.meta.fame,on=M.meta.carry===k;return`<div class="ach ${l?'done':''}" style="display:flex;gap:12px;align-items:center"><canvas data-spr="s_${k}" width="32" height="32" style="width:64px;height:64px;flex:none"></canvas><span class="col" style="gap:4px;flex:1"><b>${SK[k].n}${l?' · hạng '+l:''}</b><span>${lk?'Mở khi đạt '+SK[k].lock+' Danh vọng.':'Đã tạc '+n+(l<2?' / '+GAL[l]:'')}</span>${l?`<span>${SK[k].d(l)}</span><button class="btn ${on?'inv':''}" data-act="carry" data-k="${k}">${on?'Đang hộ mệnh':'Chọn làm hộ mệnh'}</button>`:''}</span></div>`}).join('')}</div>`},
+ <p class="dim">Tạc đủ ${GAL.join(', ')} tượng một loại để lên hạng 1, 2, 3. Tượng đã có hạng thì mang theo được: nó đứng sẵn trên bệ ở mọi trận tinh anh và trùm, bậc bằng hạng. Đang mang ${carried().length}/${carrySlots()}${carrySlots()<2?' (ô thứ hai mở khi ba loại đạt hạng 1)':''}.</p>
+ ${Object.keys(SK).map(k=>{const n=galN(k),l=galL(k),lk=(SK[k].lock||0)>M.meta.fame,on=carried().includes(k);return`<div class="ach ${l?'done':''}" style="display:flex;gap:12px;align-items:center"><canvas data-spr="s_${k}" width="32" height="32" style="width:64px;height:64px;flex:none"></canvas><span class="col" style="gap:4px;flex:1"><b>${SK[k].n}${l?' · hạng '+l:''}</b><span>${lk?'Mở khi đạt '+SK[k].lock+' Danh vọng.':'Đã tạc '+n+(l<3?' / '+GAL[l]:'')}</span>${l?`<span>${SK[k].d(l)}</span><button class="btn ${on?'inv':''}" data-act="carry" data-k="${k}">${on?'Đang mang theo':'Mang theo'}</button>`:''}</span></div>`}).join('')}</div>`},
 beasts(){const K2=M.meta.kills||{};return`<div class="bar"><span>Sổ quái · ${Object.keys(K2).length}/${Object.keys(E).length}</span><button data-act="home">Đóng</button></div><div class="scroll col">
  ${CHAP.map((c,a)=>{const ids=[...new Set([...c.easy,...c.hard].flat().concat(c.elite,c.boss))].filter(id=>(E[id].tier||0)===a||id===c.elite||id===c.boss);return`<h2>Chương ${a+1} · ${c.n}</h2><div class="beasts">${ids.map(id=>K2[id]?`<div><canvas data-spr="${id}" width="32" height="32"></canvas><b>${E[id].n}</b><span class="dim">${id===c.boss?'Trùm · ':id===c.elite?'Tinh anh · ':''}đã hạ ${K2[id]}</span></div>`:`<div class="unk"><i>?</i><b>Chưa gặp</b><span class="dim">${id===c.boss?'Trùm':id===c.elite?'Tinh anh':'&nbsp;'}</span></div>`).join('')}</div>`}).join('')}<h2>Kẻ lạ</h2><div class="beasts">${K2.thief?`<div><canvas data-spr="thief" width="32" height="32"></canvas><b>${E.thief.n}</b><span class="dim">đã hạ ${K2.thief}</span></div>`:'<div class="unk"><i>?</i><b>Chưa gặp</b><span class="dim">hiếm</span></div>'}</div></div>`},
 achv(){const A2=M.meta.ach||{};return`<div class="bar"><span>Thành tựu · ${Object.keys(A2).length}/${Object.keys(ACH).length}</span><button data-act="home">Đóng</button></div><div class="scroll col">
@@ -1075,8 +1111,8 @@ event(){const e=EV[R.ev];return topBar()+`<div class="scroll col"><h2>${e.t}</h2
  ${e.o.map((o,i)=>`<button class="node" data-act="ev" data-i="${i}"><span>${o[0]}</span></button>`).join('')}</div>`},
 pick(){return`<div class="bar"><span>${P.title}</span><button data-act="back">Đóng</button></div><div class="scroll"><div class="cards">${
  P.list.map((c,i)=>cardH(c,P.cb?`data-act="choose" data-i="${i}"`:'disabled')).join('')}</div></div>`},
-codex(){return`<div class="bar"><span>Sổ thẻ · ${M.meta.seen.length}/${Object.keys(C).length}</span><button data-act="home">Đóng</button></div><div class="scroll col">
- <p class="dim">Thẻ khóa mở theo Danh vọng (hiện có ${M.meta.fame}).</p><div class="cards">${Object.keys(C).map(id=>{
+codex(){return`<div class="bar"><span>Sổ thẻ · ${M.meta.seen.length}/${Object.keys(C).length-SPIDS.length}</span><button data-act="home">Đóng</button></div><div class="scroll col">
+ <p class="dim">Thẻ khóa mở theo Danh vọng (hiện có ${M.meta.fame}).</p><div class="cards">${Object.keys(C).filter(id=>!C[id].sp).map(id=>{
   const lk=(LOCK[id]||0)>M.meta.fame;return lk?`<button class="card lock" disabled><span class="nm">Khóa</span><span class="ds">Cần ${LOCK[id]} Danh vọng</span></button>`
   :M.meta.seen.includes(id)?cardH({id},'disabled'):`<button class="card lock" disabled><span class="nm">???</span><span class="ds">Chưa gặp</span></button>`}).join('')}</div></div>`},
 over(){return`<div class="scroll col title"><canvas class="moon" data-moon="${P.win?3:0}" width="32" height="32"></canvas>
@@ -1129,7 +1165,8 @@ const A={
  ireroll(d){const it=M.meta.inv.find(i=>i.id===+d.id),c=disc(6);if(!it.fx||M.meta.dust<c)return;M.meta.dust-=c;it.fx=pick(Object.keys(IFX).filter(f=>f!==it.fx));xp('smith',6);save();sfx('carve');render();A.item(d);fx('flash','',300)},
  forge(d){const c=forgeCost();if(M.meta.dust<c||M.meta.inv.length>=INVMAX)return;M.meta.dust-=c;const it=giveItem(forgeIl(),0,d.k);xp('smith',8);save();sfx('statue');render();A.item({id:it.id});fx('flash','',300)},
  iscrap(d){const i=M.meta.inv.findIndex(x=>x.id===+d.id);if(i<0)return;const it=M.meta.inv[i];if(it.lock)return;M.meta.dust+=scrapVal(it);if(it.r>=3)M.meta.core++;for(const k in M.meta.eq)if(M.meta.eq[k]===it.id)M.meta.eq[k]=null;M.meta.inv.splice(i,1);save();sfx('kill');modal('');render()},
- scrapall(d){const mr=+(d&&d.r)||0;let n=0;M.meta.inv=M.meta.inv.filter(it=>{if(it.r<=mr&&!it.lock&&!Object.values(M.meta.eq).includes(it.id)){n+=scrapVal(it);return false}return true});M.meta.dust+=n;save();sfx('kill');toast('+'+n+' Bụi đá');render()},gallery(){modal('');go('gallery')},beasts(){modal('');go('beasts')},carry(d){M.meta.carry=M.meta.carry===d.k?null:d.k;save();sfx('coin');render()},
+ scrapall(d){const mr=+(d&&d.r)||0;let n=0;M.meta.inv=M.meta.inv.filter(it=>{if(it.r<=mr&&!it.lock&&!Object.values(M.meta.eq).includes(it.id)){n+=scrapVal(it);return false}return true});M.meta.dust+=n;save();sfx('kill');toast('+'+n+' Bụi đá');render()},gallery(){modal('');go('gallery')},beasts(){modal('');go('beasts')},carry(d){let a=carried();if(a.includes(d.k))a=a.filter(k=>k!==d.k);else{a.push(d.k);while(a.length>carrySlots())a.shift()}M.meta.carries=a;M.meta.carry=null;save();sfx('coin');render()},
+ spq(d){let a=spEq();if(a.includes(d.id))a=a.filter(k=>k!==d.id);else{a.push(d.id);while(a.length>spSlots())a.shift()}M.meta.spEq=a;save();sfx('coin');render()},
  daily(){if(M.run)modal(`<h2>Bắt đầu thử thách?</h2><p>Chuyến đang dở sẽ bị thay bằng thử thách hôm nay.</p><button class="btn" data-act="daily2">Bắt đầu thử thách</button><button class="btn inv" data-act="close">Giữ chuyến đang dở</button>`);else A.daily2()},
  daily2(){modal('');const d=dailyPlan();newRun(d.cls,d)},cont(){R=M.run=Object.assign({mat:0,armor:0,fed:0,grind:0,act:0,bosses:0,cls:'sculptor',mod:null,daily:null,asc:0},M.run);P=null;go(R.step>=10?'descend':'map')},home(){modal('');go('title')},
  layout(d){M.set.layout=d.k;save();sfx('tick');modal('');render()},
