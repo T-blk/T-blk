@@ -921,7 +921,7 @@ function startBattle(kind){const set=[...enc(kind)],sky=kind!=='grind'&&R.act>=1
  if(kind==='battle'&&set.length<3&&Math.random()<.1)set.push('thief');
  B={kind,sky,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0))*(d.boss&&(R.asc||0)>5?1+.08*(R.asc-5):1)),pm=d.boss?8:kind==='elite'?6:4;return{id,pos:pm,pmx:pm,stun:0,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
    draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))).concat(kind==='elite'||kind==='boss'?spEq().map((id,i)=>({id,up:0,u:900+i})):[]),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor+(hasFx('guard')?4:0),str:R.fed+(R.relics.includes('whet')?1:0)+(R.cls==='smith'?1:0)+(setN('wolf')>=2?1:0),weak:0,vuln:0,
-   phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:kind==='elite'||kind==='boss'?3*carried().filter(k=>galL(k)>=3).length:0,need:(R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10)-(setN('stone')>=3?2:0),statues:kind==='elite'||kind==='boss'?carried().map(k=>({k,q:Math.min(2,galL(k))})):[],patience:0,ult:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:hasFx('thorn')?2:0,ward:0,nextE:0};
+   phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:kind==='elite'||kind==='boss'?3*carried().filter(k=>galL(k)>=3).length:0,need:(R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10)-(setN('stone')>=3?2:0),statues:kind==='elite'||kind==='boss'?carried().map(k=>({k,q:Math.min(2,galL(k))})):[],patience:0,ult:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:hasFx('thorn')?2:0,ward:0,nextE:0};B.carve=Math.max(0,Math.min(B.need-1,B.carve+(R.stone||0)));
  R.fed=0;scr='battle';startTurn()}
 function intent(e){return E[e.id].m[e.k%E[e.id].m.length]}
 function eDmg(e,v){let d=v+e.str;if(B.sky==='blood')d*=1.25;if(e.weak)d*=.75;if(B.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
@@ -956,7 +956,7 @@ function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pe
  run();if(ec){B.echo=0;run()}if(d.t!=='pow'&&!d.x)B.disc.push(c);
  if(!alive().length&&!B.pending){B.busy=true;render();setTimeout(()=>{if(B)checkWin()},480);return}
  if(!checkWin())render()}
-function checkWin(){if(alive().length||B.pending)return false;
+function checkWin(){if(alive().length||B.pending)return false;R.stone=B.carve;
  if(R.relics.includes('bread'))heal(5);sfx('win');
  if(B.kind==='grind'){R.mat+=2;R.gold+=6;gainCx(4+2*R.act);const gl=dropLoot('grind');B=null;M.run=R;save();go('map');toast('Bãi luyện: +2 vật liệu, +6 vàng'+(gl?' · rơi ra '+iname(gl)+' ('+RAR[gl.r]+')':''));return true}
  if(B.kind!=='grind'&&!B.lost)qp('clean');if(B.kind==='elite'){qp('elite');dq('elite')}if(B.kind!=='grind')dq('win');if(B.kind==='boss')dq('boss');
@@ -1038,7 +1038,7 @@ battle(){const sel=B.hand[B.sel],sd=sel&&C[sel.id],multi=alive().length>1,n=B.ha
    ${intT(e)}<span class="bob" style="animation-delay:-${(Date.now()+i*370)%1400}ms"><canvas data-spr="${e.id}" width="32" height="32"></canvas></span><span>${e.n}</span>
    <span class="hpb"><i class="ghost" style="width:${100*(e.ph==null?e.hp:e.ph)/e.max}%" data-w="${100*e.hp/e.max}"></i><i style="width:${100*e.hp/e.max}%"></i></span><span class="pos">${Array.from({length:e.pmx},(_,j)=>`<i class="${j<e.pos?'on':''}"></i>`).join('')}</span><span class="st">${e.hp}/${e.max}${st(e)?' · '+st(e):''}</span>${sd&&sd.t==='atk'&&sd.tg&&playable(sel)&&e.hp>0?(t=>`<span class="pv">${t>=e.hp?'HẠ GỤC':'−'+t}</span>`)(prev(sel,e)):''}</button>`).join('')}</div>
  <div class="bench">${[0,1,2].map(i=>{const s=B.statues[i];return s?`<button class="slot full ${s.q>1?'q2':''}" data-act="statue" data-i="${i}"><canvas data-spr="s_${s.k}" width="32" height="32"></canvas>${s.q>1?`<b class="sq">${s.q}</b>`:''}</button>`:`<span class="slot dim">bệ</span>`}).join('')}
-  <div class="stone">Khối đá ${B.carve}/${B.need}<span class="hpb"><i style="width:${Math.min(100,100*B.carve/B.need)}%"></i></span></div></div>
+  <div class="stone">Khối đá ${B.carve}/${B.need}${B.turn<=1&&R.stone?' · tạc dở từ trận trước':''}<span class="hpb"><i style="width:${Math.min(100,100*B.carve/B.need)}%"></i></span></div></div>
  <div class="me ${B.pfl?'hit mehit':''}"><canvas class="ava" data-spr="p_${R.cls}" width="32" height="32"></canvas>
   <div class="mest"><div class="l1"><span class="${R.hp<=R.max*.3?'low':''}">Máu ${Math.max(0,R.hp)}/${R.max}</span>${B.block?`<span class="shield ${B.pv&&B.pv.b!==B.block?'chg':''}">Giáp ${B.block}</span>`:'<span class="dim">Không Giáp</span>'}</div>
    <span class="hpb"><i class="ghost" style="width:${100*Math.max(0,B.ph==null?R.hp:B.ph)/R.max}%" data-w="${100*Math.max(0,R.hp)/R.max}"></i><i style="width:${100*Math.max(0,R.hp)/R.max}%"></i></span>
