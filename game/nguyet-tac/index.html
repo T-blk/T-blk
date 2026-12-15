@@ -919,7 +919,7 @@ function over(win){M.meta.gal=M.meta.gal||{};for(const k in R.artk||{}){const a=
 const alive=()=>B.enemies.filter(e=>e.hp>0);
 function startBattle(kind){const set=[...enc(kind)],sky=kind!=='grind'&&R.act>=1&&Math.random()<.4?pick(Object.keys(SKY)):null;
  if(kind==='battle'&&set.length<3&&Math.random()<.1)set.push('thief');
- B={kind,sky,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0))*(d.boss&&(R.asc||0)>5?1+.08*(R.asc-5):1)),pm=d.boss?8:kind==='elite'?6:4;return{id,pos:pm,pmx:pm,stun:0,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
+ B={kind,sky,enemies:set.map((id,i)=>{const d=E[id],sc=Math.max(0,R.act-(d.tier||0)),hp=Math.round((d.hp[0]+rnd(d.hp[1]-d.hp[0]+1))*(1+.35*sc)*(R.mod==='rush'?1.3:1)*(1+.1*(R.asc||0))*(d.boss&&(R.asc||0)>5?1+.08*(R.asc-5):1)),pm=d.boss?12:kind==='elite'?8:5;return{id,pos:pm,pmx:pm,stun:0,n:d.n,s:d.s+i*7,boss:d.boss,hp,max:hp,block:0,str:sc+(R.mod==='blood'?1:0)+Math.floor((R.asc||0)/3),weak:0,vuln:R.relics.includes('eye')?1:0,k:i%d.m.length}}),
    draw:shuffle(R.deck.map((c,i)=>({id:c.id,up:c.up,u:i}))).concat(kind==='elite'||kind==='boss'?spEq().map((id,i)=>({id,up:0,u:900+i})):[]),hand:[],disc:[],energy:3,block:(R.relics.includes('cloak')?6:0)+R.armor+(hasFx('guard')?4:0),str:R.fed+(R.relics.includes('whet')?1:0)+(R.cls==='smith'?1:0)+(setN('wolf')>=2?1:0),weak:0,vuln:0,
    phase:sky==='bright'?2:R.relics.includes('shard')?1:3,turn:0,carve:kind==='elite'||kind==='boss'?3*carried().filter(k=>galL(k)>=3).length:0,need:(R.mod==='soft'?6:R.relics.includes('mallet')?7:R.cls==='sculptor'?8:10)-(setN('stone')>=3?2:0),statues:kind==='elite'||kind==='boss'?carried().map(k=>({k,q:Math.min(2,galL(k))})):[],patience:0,ult:0,free:false,sel:-1,pending:0,busy:false,pfl:0,combo:0,echo:0,thorns:hasFx('thorn')?2:0,ward:0,nextE:0};B.carve=Math.max(0,Math.min(B.need-1,B.carve+(R.stone||0)));
  R.fed=0;scr='battle';startTurn()}
@@ -930,7 +930,7 @@ function raw(e,d,pi){const a=pi?0:Math.min(e.block,d),was=e.hp>0;e.block-=a;e.hp
 function prev(c,e){const d=C[c.id],v=d.v[c.up?1:0],[b,h,pi]=d.pv?d.pv(v,e,B.combo+1):[v,d.h||1];let bl=pi?0:e.block,t=0;for(let j=0;j<h;j++){const dm=pDmg(e,b),a=Math.min(bl,dm);bl-=a;t+=dm-a}return t*(B.echo?2:1)}
 const critC=()=>Math.min(35,3+ST('luk')),ULT={sculptor:['Nguyệt tạc','Hoàn thành ngay khối đá đang tạc và kích hoạt mọi tượng một lần.'],smith:['Búa trời','Gây sát thương bằng Giáp đang có +8 lên mọi kẻ địch, bớt 2 Thế mỗi tên.'],wander:['Bước trăng','Trăng thành Trăng tròn ngay, +2 Năng lượng, rút 2 lá.']};
 function ultG(n){if(B)B.ult=Math.min(100,(B.ult||0)+n)}
-function brk(e,n){if(!e||e.hp<=0||e.stun)return;e.pos-=n;if(e.pos<=0){e.stun=1;e.pmx+=2;e.pos=e.pmx;e.vuln+=2;ultG(15);banner('PHÁ THẾ');setTimeout(()=>sfx('combo',5),60);toast(e.n+' choáng: mất lượt tới và bị Nứt')}}
+function brk(e,n){if(!e||e.hp<=0||e.stun)return;e.pos-=n;if(e.pos<=0){e.stun=1;e.pmx+=3;e.pos=e.pmx;e.vuln+=1;ultG(15);banner('PHÁ THẾ');setTimeout(()=>sfx('combo',5),60);toast(e.n+' choáng: bị Nứt và mất lượt tới')}}
 function hit(e,v,pi){if(!e||e.hp<=0)return;let dm=pDmg(e,v);if(Math.random()*100<critC()){dm=Math.floor(dm*1.5);e.crit=1}if(dm>=40)ach('big40');raw(e,dm,pi);brk(e,1);if(e.mod==='spiky'&&R.hp>1){R.hp--;B.ppop=(B.ppop||0)+1;B.lost=(B.lost||0)+1}sfx('hit')}
 function blk(v){B.block+=v+Math.floor(lv('def')/3)+SB('def')}
 function draw(n){for(let i=0;i<n;i++){if(B.hand.length>=10)return;if(!B.draw.length){if(!B.disc.length)return;B.draw=shuffle(B.disc);B.disc=[]}const c=B.draw.pop();c.nw=1;B.hand.push(c)}}
@@ -948,7 +948,7 @@ function costOf(c){const d=C[c.id];if(c.z)return 0;if(d.cz&&B&&d.cz())return 0;i
 function playable(c){const d=C[c.id];return costOf(c)<=B.energy&&(!d.can||d.can())}
 function play(i,e){const c=B.hand[i],d=C[c.id];if(!c||!playable(c)||B.busy||B.pending)return;
  const el=document.querySelector('.hand .card[data-i="'+i+'"]');if(el){const r=el.getBoundingClientRect(),k=el.cloneNode(true);k.className=k.className.replace('sel','')+' fly';k.removeAttribute('data-act');k.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;$('#fx').appendChild(k);setTimeout(()=>k.remove(),320)}
- ultG(7);const cost=costOf(c);if(d.t==='skl'&&B.free)B.free=false;B.energy-=cost;B.hand.splice(i,1);B.sel=-1;B.combo++;sfx('play',d.t,B.combo);if(B.combo===3||B.combo===5)setTimeout(()=>sfx('combo',B?B.combo:3),90);
+ ultG(5);const cost=costOf(c);if(d.t==='skl'&&B.free)B.free=false;B.energy-=cost;B.hand.splice(i,1);B.sel=-1;B.combo++;sfx('play',d.t,B.combo);if(B.combo===3||B.combo===5)setTimeout(()=>sfx('combo',B?B.combo:3),90);
  if(B.combo>=7)ach('combo7');
  if(B.combo===3){draw(1);if(R.relics.includes('drum'))blk(3);B.note='Nhịp 3: rút 1 lá'}if(B.combo===5){qp('combo');dq('combo');B.energy+=R.relics.includes('tail')?2:1;B.note='Nhịp 5: +1 Năng lượng'}
  if(d.t==='atk')xp('atk',2);if(d.t==='skl')xp('def',2);
@@ -971,7 +971,7 @@ async function endTurn(){if(B.busy||B.pending)return;B.busy=true;B.sel=-1;sfx('t
  await enemyPhase()}
 async function enemyPhase(){B.busy=true;banner('KẺ ĐỊCH',1);statues('wolf');statues('crane');B.disc.push(...B.hand.filter(c=>!C[c.id].keep));B.hand=B.hand.filter(c=>C[c.id].keep);render();if(checkWin())return;
  for(const e of B.enemies){if(e.hp<=0)continue;await sleep(380);if(!B)return;e.block=0;if(e.mod==='regen')e.hp=Math.min(e.max,e.hp+6);if(e.stun){e.stun=0;e.k++;if(e.weak)e.weak--;if(e.vuln)e.vuln--;e.fl=1;render();continue}const [t,v,n]=intent(e);
-   if(t==='atk'||t==='leech'){let tk=0;for(let i=0;i<(n||1);i++){const d=eDmg(e,v),a=Math.min(B.block,d);B.block-=a;R.hp-=d-a;tk+=d-a;if(t==='leech')e.hp=Math.min(e.max,e.hp+d-a);if(d-a>0){B.pfl=1;B.ppop=(B.ppop||0)+d-a;B.lost=(B.lost||0)+d-a;xp('end',d-a)}if(B.thorns)raw(e,B.thorns)}if(tk)ultG(tk*2);else{brk(e,1);B.note='Đỡ gọn: kẻ địch bớt 1 Thế'}sfx('ehit')}
+   if(t==='atk'||t==='leech'){let tk=0;for(let i=0;i<(n||1);i++){const d=eDmg(e,v),a=Math.min(B.block,d);B.block-=a;R.hp-=d-a;tk+=d-a;if(t==='leech')e.hp=Math.min(e.max,e.hp+d-a);if(d-a>0){B.pfl=1;B.ppop=(B.ppop||0)+d-a;B.lost=(B.lost||0)+d-a;xp('end',d-a)}if(B.thorns)raw(e,B.thorns)}if(tk)ultG(tk);else{brk(e,1);B.note='Đỡ gọn: kẻ địch bớt 1 Thế'}sfx('ehit')}
    else if(t==='blk')e.block+=v;else if(t==='str')e.str+=v;else if(t==='weak')B.weak+=v+1;else if(t==='vuln')B.vuln+=v+1;
    else if(t==='heal'){alive().forEach(x=>{x.hp=Math.min(x.max,x.hp+v)});sfx('heal')}
    else if(t==='flee'){e.hp=0;e.fled=1;toast(e.n+' ôm túi chuồn mất')}
@@ -1181,7 +1181,7 @@ const A={
  help(){modal(`<h2>Cách chơi</h2>
   <p>Mỗi lượt có 3 Năng lượng và 5 lá. Chạm một lá để xem, chạm lần nữa để đánh. Lá cần mục tiêu thì chạm vào kẻ địch.</p>
   <p><b style="font-weight:400">Kéo thả và Nhịp:</b> bạn cũng có thể kéo lá lên khỏi tay để đánh; lá cần mục tiêu thì kéo mũi ngắm tới kẻ địch và xem trước sát thương. Lá thứ 3 trong một lượt cho rút 1 lá, lá thứ 5 cho 1 Năng lượng. Lá có chữ Giữ không bị bỏ cuối lượt.</p>
-  <p><b style="font-weight:400">Phá thế, Chí mạng, Tuyệt kỹ:</b> mỗi đòn đánh trúng làm kẻ địch mất 1 ô Thế (hàng ô vàng dưới thanh máu); chặn trọn một đòn của nó cũng bớt 1 ô. Hết Thế thì nó choáng: mất lượt tới và bị Nứt, sau đó Thế dài thêm 2 ô. Đòn đánh có cơ hội Chí mạng gây thêm 50%, tăng theo Vận. Thanh Tuyệt kỹ nạp khi đánh bài, trúng đòn và Phá thế; đầy thì chạm để tung chiêu riêng của lớp nghề.</p>
+  <p><b style="font-weight:400">Phá thế, Chí mạng, Tuyệt kỹ:</b> mỗi đòn đánh trúng làm kẻ địch mất 1 ô Thế (hàng ô vàng dưới thanh máu); chặn trọn một đòn của nó cũng bớt 1 ô. Hết Thế thì nó choáng: bị Nứt đến hết lượt này và mất lượt tới, sau đó Thế dài thêm 3 ô. Đòn đánh có cơ hội Chí mạng gây thêm 50%, tăng theo Vận. Thanh Tuyệt kỹ nạp khi đánh bài, trúng đòn và Phá thế; đầy thì chạm để tung chiêu riêng của lớp nghề.</p>
   <p><b style="font-weight:400">Khắc:</b> lá Khắc dồn điểm vào Khối đá. Đầy thanh thì bạn chọn một bức tượng. Tượng đứng trên bệ và trợ chiến mỗi lượt.</p>
   <p><b style="font-weight:400">Pha trăng:</b> trăng đổi pha mỗi lượt theo vòng Trăng non, Trăng khuyết, Bán nguyệt, Trăng tròn. Mỗi pha cho một lợi thế. Tượng hoàn thành lúc Trăng tròn là Tuyệt tác, hiệu lực gấp đôi.</p>
   <p><b style="font-weight:400">Trạng thái:</b> Nứt là nhận thêm 50% sát thương. Yếu là gây ít hơn 25%. Giáp của bạn mất khi sang lượt mới.</p>
